@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0e12">
+  <meta name="description" content="Stackform is a sprite-stacking studio. Paint voxel slices, orbit a living 3D preview, and export crisp pixel-art sprites for any game engine.">
+  <title>Stackform — Sprite Stacking Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e12'/%3E%3Cpath d='M16 5 27 10.5 16 16 5 10.5Z' fill='%23d7ff5b'/%3E%3Cpath d='M16 12 27 17.5 16 23 5 17.5Z' fill='%23f4f1e8'/%3E%3Cpath d='M16 19 27 24.5 16 30 5 24.5Z' fill='%236f7c8e'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<svg class="svg-defs" aria-hidden="true" focusable="false">
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-2"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a6 6 0 0 0 0 12h2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 16V4m0 0 4.5 4.5M12 4 7.5 8.5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.8 9a2.4 2.4 0 1 1 3.8 2c-1 .7-1.6 1.2-1.6 2.4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1.1-5.2L16.9 3a2.2 2.2 0 0 1 3.1 0l1 1a2.2 2.2 0 0 1 0 3.1L9.2 18.9 4 20Z"/><path d="m14.5 5.5 4 4M5.1 14.8l4.1 4.1"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24"><path d="m14.5 4.5 5 5a2 2 0 0 1 0 2.8l-7.2 7.2H7.2l-3-3a2 2 0 0 1 0-2.8l7.5-7.5a2 2 0 0 1 2.8 0Z"/><path d="m9 9 6.5 6.5M11 20h9"/></symbol>
+  <symbol id="i-bucket" viewBox="0 0 24 24"><path d="m4 13 7-7 7 7-7 7-7-7Z"/><path d="m9.5 4.5 3.5-2 6.5 6.5-2.5 1M20 17.5c0 1.4-.9 2.5-2 2.5s-2-1.1-2-2.5S20 14 20 17.5Z"/></symbol>
+  <symbol id="i-eyedropper" viewBox="0 0 24 24"><path d="m14.5 6.5 3 3M4 20l1-4.5L15.8 4.7a2.5 2.5 0 0 1 3.5 3.5L8.5 19 4 20Z"/><path d="m12 8.5 3.5 3.5"/></symbol>
+  <symbol id="i-line" viewBox="0 0 24 24"><path d="M5 19 19 5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="5" r="1.5"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-sphere" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="3.5" ry="8"/><path d="M4.3 10h15.4M4.3 14h15.4"/></symbol>
+  <symbol id="i-cylinder" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 18c0-1.7 3.1-3 7-3s7 1.3 7 3"/></symbol>
+  <symbol id="i-cone" viewBox="0 0 24 24"><path d="M12 3 5 18"/><path d="M12 3l7 15"/><ellipse cx="12" cy="18" rx="7" ry="3"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 5v14m0 0 6-6m-6 6-6-6"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/></symbol>
+  <symbol id="i-onion" viewBox="0 0 24 24"><rect x="8" y="4" width="12" height="12" rx="1"/><rect x="4" y="8" width="12" height="12" rx="1" opacity=".55"/></symbol>
+  <symbol id="i-spin" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M18.7 16A8 8 0 1 1 20 12"/></symbol>
+  <symbol id="i-outline" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><rect x="8" y="8" width="8" height="8" rx=".5" opacity=".5"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+  <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 7.5v6M7.5 10.5h6"/></symbol>
+  <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M7.5 10.5h6"/></symbol>
+  <symbol id="i-mirror-x" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M8 7 4 12l4 5V7ZM16 7l4 5-4 5V7Z"/></symbol>
+  <symbol id="i-mirror-y" viewBox="0 0 24 24"><path d="M3 12h18" stroke-dasharray="2 2.5"/><path d="M7 8 12 4l5 4H7ZM7 16l5 4 5-4H7Z"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.5"/><path d="m4 17 5-5 4 4 3-3 4 4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6V3Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1-.5 5"/><path d="M4 4v5h5"/></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 13.5h.01M9 13.5h.01M12 13.5h.01M15 13.5h.01M18 13.5h.01M7 16.8h10"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3 21 20H3L12 3Z"/><path d="M12 9v5M12 17h.01"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5c.6 5.4 3.6 8.4 9 9-5.4.6-8.4 3.6-9 9-.6-5.4-3.6-8.4-9-9 5.4-.6 8.4-3.6 9-9Z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z"/><path d="m3 12 9 4.5 9-4.5M3 16.5 12 21l9-4.5"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h4l10 12h4M3 18h4L17 6h4"/><path d="m18 3 3 3-3 3M18 15l3 3-3 3"/></symbol>
+</svg>
+
+<a class="skip-link" href="#paintCanvas">Skip to slice canvas</a>
+<h1 class="sr-only">Stackform — sprite-stacking studio</h1>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32">
+          <path d="M16 3 29 9.2 16 15.4 3 9.2 16 3Z" fill="#d7ff5b"/>
+          <path d="M16 10.5 29 16.7 16 22.9 3 16.7 16 10.5Z" fill="#f4f1e8"/>
+          <path d="M16 18 29 24.2 16 30.4 3 24.2 16 18Z" fill="#6f7c8e"/>
+        </svg>
+      </div>
+      <span class="brand-word">STACKFORM</span>
+    </div>
+
+    <div class="project-block">
+      <label class="sr-only" for="projectName">Project name</label>
+      <input id="projectName" class="project-name" type="text" value="Lumen Cap" maxlength="42" spellcheck="false" autocomplete="off" aria-label="Project name">
+      <div class="save-state" id="saveState"><span class="save-dot"></span><span id="saveStateText">Draft saved</span></div>
+    </div>
+
+    <div class="topbar-divider" aria-hidden="true"></div>
+
+    <div class="history-group" aria-label="Edit history">
+      <button class="icon-btn" id="undoBtn" type="button" data-tip="Undo · Ctrl+Z" aria-label="Undo" disabled>
+        <svg class="icon"><use href="#i-undo"/></svg>
+      </button>
+      <button class="icon-btn" id="redoBtn" type="button" data-tip="Redo · Ctrl+Shift+Z" aria-label="Redo" disabled>
+        <svg class="icon"><use href="#i-redo"/></svg>
+      </button>
+    </div>
+
+    <div class="topbar-center">
+      <button class="btn btn-ghost compact" id="newBtn" type="button">
+        <svg class="icon"><use href="#i-plus"/></svg><span class="btn-label">New</span>
+      </button>
+      <div class="menu-anchor">
+        <button class="btn btn-ghost compact" id="samplesBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="samplesMenu">
+          <svg class="icon"><use href="#i-spark"/></svg><span class="btn-label">Samples</span><svg class="icon chevron"><use href="#i-chevron"/></svg>
+        </button>
+        <div class="menu" id="samplesMenu" hidden>
+          <div class="menu-label">Sample objects</div>
+          <button class="menu-item" type="button" data-sample="mushroom">
+            <span class="menu-icon tone-coral"><svg class="icon"><use href="#i-spark"/></svg></span>
+            <span><strong>Lumen Cap</strong><small>Forest lantern mushroom</small></span>
+          </button>
+          <button class="menu-item" type="button" data-sample="scout">
+            <span class="menu-icon tone-cyan"><svg class="icon"><use href="#i-target"/></svg></span>
+            <span><strong>Turbo Finch</strong><small>Hover scout with glass canopy</small></span>
+          </button>
+          <button class="menu-item" type="button" data-sample="relic">
+            <span class="menu-icon tone-gold"><svg class="icon"><use href="#i-sphere"/></svg></span>
+            <span><strong>Tidal Relic</strong><small>Ringed orbital artifact</small></span>
+          </button>
+        </div>
+      </div>
+      <button class="icon-btn" id="importBtn" type="button" data-tip="Import PNG or project" aria-label="Import PNG slice strip or project">
+        <svg class="icon"><use href="#i-import"/></svg>
+      </button>
+    </div>
+
+    <div class="topbar-spacer"></div>
+
+    <div class="topbar-right">
+      <button class="icon-btn overflow-only" id="overflowBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="overflowMenu" aria-label="More actions">
+        <svg class="icon"><use href="#i-more"/></svg>
+      </button>
+      <div class="menu anchor-right" id="overflowMenu" hidden>
+        <div class="menu-label">Project</div>
+        <button class="menu-item slim" type="button" data-overflow="new">
+          <svg class="icon"><use href="#i-plus"/></svg><span>New object</span>
+        </button>
+        <button class="menu-item slim" type="button" data-overflow="import">
+          <svg class="icon"><use href="#i-import"/></svg><span>Import PNG / project</span>
+        </button>
+        <button class="menu-item slim" type="button" data-overflow="save">
+          <svg class="icon"><use href="#i-save"/></svg><span>Save project file</span>
+        </button>
+        <div class="menu-divider"></div>
+        <div class="menu-label">Samples</div>
+        <button class="menu-item slim" type="button" data-sample="mushroom">
+          <svg class="icon"><use href="#i-spark"/></svg><span>Lumen Cap</span>
+        </button>
+        <button class="menu-item slim" type="button" data-sample="scout">
+          <svg class="icon"><use href="#i-target"/></svg><span>Turbo Finch</span>
+        </button>
+        <button class="menu-item slim" type="button" data-sample="relic">
+          <svg class="icon"><use href="#i-sphere"/></svg><span>Tidal Relic</span>
+        </button>
+        <div class="menu-divider"></div>
+        <button class="menu-item slim" type="button" data-overflow="help">
+          <svg class="icon"><use href="#i-keyboard"/></svg><span>Shortcuts &amp; guide</span>
+        </button>
+      </div>
+      <button class="icon-btn help-btn" id="helpBtn" type="button" data-tip="Shortcuts and guide" aria-label="Open shortcuts and guide">
+        <svg class="icon"><use href="#i-help"/></svg>
+      </button>
+      <button class="btn btn-ghost save-btn" id="saveBtn" type="button" data-tip="Download project · Ctrl+S">
+        <svg class="icon"><use href="#i-save"/></svg><span class="btn-label">Save</span>
+      </button>
+      <div class="menu-anchor">
+        <button class="btn btn-primary" id="exportBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="exportMenu">
+          <svg class="icon"><use href="#i-export"/></svg><span class="btn-label">Export</span>
+        </button>
+        <div class="menu anchor-right export-menu" id="exportMenu" hidden>
+          <div class="menu-label">Ship it</div>
+          <button class="menu-item" type="button" data-export="png">
+            <span class="menu-icon tone-lime"><svg class="icon"><use href="#i-image"/></svg></span>
+            <span><strong>Slice strip PNG</strong><small>1 × N sprite sheet</small></span>
+            <span class="menu-meta">PNG</span>
+          </button>
+          <button class="menu-item" type="button" data-export="viewer">
+            <span class="menu-icon tone-cyan"><svg class="icon"><use href="#i-code"/></svg></span>
+            <span><strong>Interactive viewer</strong><small>Self-contained HTML, no deps</small></span>
+            <span class="menu-meta">HTML</span>
+          </button>
+          <button class="menu-item" type="button" data-export="json">
+            <span class="menu-icon tone-plain"><svg class="icon"><use href="#i-file"/></svg></span>
+            <span><strong>Project file</strong><small>Editable .stack source</small></span>
+            <span class="menu-meta">JSON</span>
+          </button>
+        </div>
+      </div>
+      <button class="icon-btn inspector-toggle" id="inspectorToggle" type="button" aria-expanded="false" aria-controls="inspector" aria-label="Open stack inspector">
+        <svg class="icon"><use href="#i-panel"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="toolrail" aria-label="Drawing tools">
+    <div class="rail-group">
+      <button class="tool-btn is-active" type="button" data-tool="pencil" data-tip="Pencil · B" aria-label="Pencil tool" aria-pressed="true">
+        <svg class="icon"><use href="#i-pencil"/></svg>
+      </button>
+      <button class="tool-btn" type="button" data-tool="eraser" data-tip="Eraser · E" aria-label="Eraser tool" aria-pressed="false">
+        <svg class="icon"><use href="#i-eraser"/></svg>
+      </button>
+      <button class="tool-btn" type="button" data-tool="bucket" data-tip="Fill · G" aria-label="Fill tool" aria-pressed="false">
+        <svg class="icon"><use href="#i-bucket"/></svg>
+      </button>
+      <button class="tool-btn" type="button" data-tool="eyedropper" data-tip="Pick ink · I" aria-label="Eyedropper tool" aria-pressed="false">
+        <svg class="icon"><use href="#i-eyedropper"/></svg>
+      </button>
+    </div>
+    <div class="rail-divider" aria-hidden="true"></div>
+    <div class="rail-group">
+      <button class="tool-btn" type="button" data-tool="line" data-tip="Line · L" aria-label="Line tool" aria-pressed="false">
+        <svg class="icon"><use href="#i-line"/></svg>
+      </button>
+      <button class="tool-btn" type="button" data-tool="rect" data-tip="Rectangle · R" aria-label="Rectangle tool" aria-pressed="false">
+        <svg class="icon"><use href="#i-square"/></svg>
+      </button>
+      <button class="tool-btn" type="button" data-tool="ellipse" data-tip="Ellipse · O" aria-label="Ellipse tool" aria-pressed="false">
+        <svg class="icon"><use href="#i-circle"/></svg>
+      </button>
+    </div>
+    <div class="rail-divider" aria-hidden="true"></div>
+    <div class="rail-group">
+      <button class="tool-btn volume-tool" type="button" id="volumeRailBtn" data-tip="Voxel volume · V" aria-label="Add voxel volume">
+        <svg class="icon"><use href="#i-cube"/></svg>
+      </button>
+    </div>
+    <div class="rail-spacer"></div>
+    <button class="rail-ink" id="railInk" type="button" aria-label="Current ink color, open palette" data-tip="Current ink">
+      <span id="railInkSwatch"></span>
+    </button>
+    <button class="tool-btn rail-help" type="button" id="railHelpBtn" data-tip="Shortcuts · ?" aria-label="Open shortcuts">
+      <svg class="icon"><use href="#i-keyboard"/></svg>
+    </button>
+  </nav>
+
+  <main class="stage" id="stage" data-mobile-view="preview">
+    <div class="mobile-view-switch" role="tablist" aria-label="Workspace view">
+      <button type="button" id="mobilePreviewBtn" class="is-active" role="tab" aria-selected="true" aria-controls="previewCard">3D stage</button>
+      <button type="button" id="mobilePaintBtn" role="tab" aria-selected="false" aria-controls="paintCard">Paint slice</button>
+    </div>
+
+    <section class="view-card preview-card" id="previewCard" aria-labelledby="previewTitle">
+      <header class="view-head">
+        <div class="view-heading">
+          <span class="eyebrow"><span class="status-dot"></span>Live preview</span>
+          <h2 id="previewTitle">3D Stage</h2>
+        </div>
+        <div class="view-head-actions">
+          <span class="head-readout" id="stageDims">32 × 32 × 32</span>
+          <button class="icon-btn small" type="button" id="zoomOutBtn" aria-label="Zoom out" data-tip="Zoom out">
+            <svg class="icon"><use href="#i-zoom-out"/></svg>
+          </button>
+          <button class="icon-btn small" type="button" id="zoomInBtn" aria-label="Zoom in" data-tip="Zoom in">
+            <svg class="icon"><use href="#i-zoom-in"/></svg>
+          </button>
+          <button class="icon-btn small" type="button" id="resetViewBtn" aria-label="Reset camera" data-tip="Reset camera">
+            <svg class="icon"><use href="#i-reset"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="view-body stage-body" id="stageBody">
+        <div class="stage-glow" aria-hidden="true"></div>
+        <div class="stage-grid-lines" aria-hidden="true"></div>
+        <canvas id="previewCanvas" aria-label="Rotatable three-dimensional preview made from stacked slices. Drag to orbit and scroll to zoom."></canvas>
+        <div class="stage-top-overlay">
+          <div class="stage-meta">
+            <span class="meta-kicker">VOXEL / SPRITE</span>
+            <span class="meta-value" id="stageVoxelCount">0 voxels</span>
+          </div>
+          <div class="stage-switches">
+            <button class="chip-toggle is-on" id="spinToggle" type="button" aria-pressed="true">
+              <svg class="icon"><use href="#i-spin"/></svg><span>Spin</span>
+            </button>
+            <button class="chip-toggle is-on" id="floorToggle" type="button" aria-pressed="true">
+              <svg class="icon"><use href="#i-grid"/></svg><span>Floor</span>
+            </button>
+            <button class="chip-toggle is-on" id="outlineToggle" type="button" aria-pressed="true">
+              <svg class="icon"><use href="#i-outline"/></svg><span>Outline</span>
+            </button>
+          </div>
+        </div>
+        <div class="stage-bottom-overlay">
+          <span class="orbit-hint"><span class="mouse-glyph" aria-hidden="true"></span>Drag to orbit · Scroll to zoom</span>
+          <span class="stage-readout" id="stageReadout">YAW 000° · S2.0×</span>
+        </div>
+        <div class="empty-preview" id="emptyPreview" hidden>
+          <div class="empty-cube" aria-hidden="true"><svg class="icon"><use href="#i-cube"/></svg></div>
+          <p class="empty-title">An empty stage</p>
+          <p class="empty-copy">Draw a cross-section on the slice canvas, or start with a voxel volume.</p>
+          <button class="btn btn-primary small" type="button" id="emptyVolumeBtn"><svg class="icon"><use href="#i-cube"/></svg>Add a volume</button>
+        </div>
+      </div>
+      <footer class="view-foot camera-bar">
+        <label class="range-control">
+          <span class="range-label">Pitch</span>
+          <input id="pitchInput" type="range" min="35" max="100" value="75" step="1" aria-label="Camera pitch">
+          <output id="pitchValue" for="pitchInput">0.75</output>
+        </label>
+        <span class="foot-rule" aria-hidden="true"></span>
+        <label class="range-control">
+          <span class="range-label">Rise</span>
+          <input id="spreadInput" type="range" min="30" max="220" value="100" step="5" aria-label="Slice spacing">
+          <output id="spreadValue" for="spreadInput">1.00</output>
+        </label>
+        <span class="foot-tip"><span id="sliceFootnote">32 slices</span> · nearest</span>
+      </footer>
+    </section>
+
+    <section class="view-card paint-card" id="paintCard" aria-labelledby="paintTitle">
+      <header class="view-head">
+        <div class="view-heading">
+          <span class="eyebrow">Layer <span id="layerOrdinal">01</span> / <span id="layerTotal">32</span></span>
+          <h2 id="paintTitle">Slice Painter</h2>
+        </div>
+        <div class="view-head-actions">
+          <span class="pill-label" id="layerStateLabel">Ground</span>
+          <button class="icon-btn small is-on" type="button" id="onionBtn" aria-label="Toggle onion skin" aria-pressed="true" data-tip="Onion skin">
+            <svg class="icon"><use href="#i-onion"/></svg>
+          </button>
+          <button class="icon-btn small is-on" type="button" id="gridBtn" aria-label="Toggle pixel grid" aria-pressed="true" data-tip="Pixel grid">
+            <svg class="icon"><use href="#i-grid"/></svg>
+          </button>
+          <button class="icon-btn small" type="button" id="fitPaintBtn" aria-label="Fit slice canvas" data-tip="Fit canvas">
+            <svg class="icon"><use href="#i-fit"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="view-body painter-body" id="painterBody">
+        <div class="painter-scroll" id="painterScroll">
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="paintCanvas" tabindex="0" aria-label="Pixel canvas for the current slice. Use the drawing tools to paint the selected layer."></canvas>
+          </div>
+        </div>
+        <div class="paint-corner top-left">
+          <span class="ink-mini" id="paintInkSwatch"></span>
+          <span id="paintInkHex">#D7FF5B</span>
+        </div>
+        <div class="paint-corner top-right" id="paintCoords">X — · Y —</div>
+        <div class="paint-tip" id="paintTip">Paint this cross-section. It becomes one slice of the 3D object.</div>
+      </div>
+      <footer class="view-foot paint-bar">
+        <div class="brush-control" aria-label="Brush size">
+          <span class="range-label">Brush</span>
+          <button class="step-btn" type="button" id="brushDown" aria-label="Decrease brush size">−</button>
+          <output id="brushValue">2</output>
+          <button class="step-btn" type="button" id="brushUp" aria-label="Increase brush size">+</button>
+        </div>
+        <span class="foot-rule" aria-hidden="true"></span>
+        <div class="mirror-control">
+          <button class="mirror-btn" type="button" id="mirrorXBtn" aria-pressed="false" aria-label="Toggle horizontal mirror" data-tip="Mirror X · M">
+            <svg class="icon"><use href="#i-mirror-x"/></svg><span>X</span>
+          </button>
+          <button class="mirror-btn" type="button" id="mirrorYBtn" aria-pressed="false" aria-label="Toggle vertical mirror" data-tip="Mirror Y · Shift+M">
+            <svg class="icon"><use href="#i-mirror-y"/></svg><span>Y</span>
+          </button>
+        </div>
+        <span class="foot-rule" aria-hidden="true"></span>
+        <div class="paint-zoom">
+          <span class="range-label">Scale</span>
+          <button class="step-btn" type="button" id="paintZoomOut" aria-label="Zoom canvas out">−</button>
+          <output id="paintZoomValue">Fit</output>
+          <button class="step-btn" type="button" id="paintZoomIn" aria-label="Zoom canvas in">+</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <div class="inspector-backdrop" id="inspectorBackdrop" hidden></div>
+
+  <aside class="inspector" id="inspector" aria-label="Stack inspector">
+    <div class="inspector-mobile-head">
+      <span class="eyebrow">Workspace</span>
+      <button class="icon-btn" type="button" id="inspectorClose" aria-label="Close inspector"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+
+    <section class="layers-section">
+      <header class="section-head">
+        <div class="section-title">
+          <h2>Slice Stack</h2>
+          <span class="count-pill" id="sliceCountBadge">32</span>
+        </div>
+        <div class="section-actions">
+          <button class="icon-btn small" type="button" id="addSliceBtn" aria-label="Add slice above" data-tip="Add slice above">
+            <svg class="icon"><use href="#i-plus"/></svg>
+          </button>
+          <button class="icon-btn small" type="button" id="volumeBtn" aria-label="Add voxel volume" data-tip="Add voxel volume">
+            <svg class="icon"><use href="#i-cube"/></svg>
+          </button>
+        </div>
+      </header>
+      <div class="layer-list" id="layerList" role="listbox" aria-label="Slices, top to bottom" tabindex="-1"></div>
+      <div class="layer-actions">
+        <div class="layer-action-group">
+          <button class="icon-btn small" type="button" id="layerUpBtn" aria-label="Move slice up" data-tip="Move slice up">
+            <svg class="icon"><use href="#i-arrow-up"/></svg>
+          </button>
+          <button class="icon-btn small" type="button" id="layerDownBtn" aria-label="Move slice down" data-tip="Move slice down">
+            <svg class="icon"><use href="#i-arrow-down"/></svg>
+          </button>
+          <button class="icon-btn small" type="button" id="duplicateLayerBtn" aria-label="Duplicate slice" data-tip="Duplicate slice">
+            <svg class="icon"><use href="#i-copy"/></svg>
+          </button>
+        </div>
+        <div class="layer-action-group">
+          <button class="icon-btn small" type="button" id="clearLayerBtn" aria-label="Clear slice" data-tip="Clear slice">
+            <svg class="icon"><use href="#i-eraser"/></svg>
+          </button>
+          <button class="icon-btn small danger-hover" type="button" id="deleteLayerBtn" aria-label="Delete slice" data-tip="Delete slice">
+            <svg class="icon"><use href="#i-trash"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="add-volume-cta" type="button" id="volumeCta">
+        <span class="cta-icon"><svg class="icon"><use href="#i-cube"/></svg></span>
+        <span class="cta-copy"><strong>Add voxel volume</strong><small>Cube, sphere, cylinder or cone</small></span>
+        <kbd>V</kbd>
+      </button>
+    </section>
+
+    <section class="ink-section">
+      <header class="section-head ink-head">
+        <div class="section-title">
+          <h2>Ink</h2>
+          <span class="ink-swatch" id="activeInkSwatch"></span>
+        </div>
+        <label class="hex-field" for="hexInput">
+          <span>#</span>
+          <input id="hexInput" type="text" value="D7FF5B" maxlength="6" spellcheck="false" autocomplete="off" aria-label="Hex color">
+        </label>
+      </header>
+      <div class="color-picker" id="colorPicker">
+        <div class="sv-area" id="svArea" tabindex="0" role="application" aria-label="Color saturation and brightness. Use arrow keys to adjust.">
+          <div class="sv-handle" id="svHandle"></div>
+        </div>
+        <input class="hue-range" id="hueInput" type="range" min="0" max="360" value="73" step="1" aria-label="Hue">
+      </div>
+      <div class="recent-row">
+        <span class="micro-label">Recent</span>
+        <div class="recent-swatches" id="recentSwatches"></div>
+      </div>
+      <div class="palette-head">
+        <span class="micro-label">Studio 36</span>
+        <span class="micro-label muted">High → low</span>
+      </div>
+      <div class="palette-grid" id="paletteGrid" role="group" aria-label="Studio color palette"></div>
+    </section>
+  </aside>
+
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="engine-status"><span class="live-dot"></span>Engine live</span>
+      <span class="status-sep" aria-hidden="true"></span>
+      <span id="statusTool">Pencil · B</span>
+      <span class="status-hint" id="statusHint">Drag to orbit the 3D stage</span>
+    </div>
+    <div class="status-center">
+      <span id="statusCoords">X — · Y —</span>
+    </div>
+    <div class="status-right">
+      <span id="statusStats">32 slices · 0 voxels</span>
+      <span class="status-sep" aria-hidden="true"></span>
+      <span>nearest / crisp</span>
+    </div>
+  </footer>
+</div>
+
+<div class="toast-stack" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+<dialog class="modal" id="newDialog" aria-labelledby="newTitle">
+  <form class="modal-card" id="newForm">
+    <header class="modal-head">
+      <div>
+        <span class="modal-eyebrow"><svg class="icon"><use href="#i-plus"/></svg>New project</span>
+        <h2 id="newTitle">Start with an empty stack.</h2>
+        <p class="modal-lead">Set the footprint and the number of slices. You can add more slices later.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="field-row single">
+        <label class="field">
+          <span>Object name</span>
+          <input type="text" name="name" id="newName" value="Untitled Object" maxlength="42" autocomplete="off">
+        </label>
+      </div>
+      <div class="field-row">
+        <label class="field">
+          <span>Width <em>px</em></span>
+          <input type="number" name="width" id="newWidth" value="32" min="8" max="128" step="1">
+        </label>
+        <label class="field">
+          <span>Depth <em>px</em></span>
+          <input type="number" name="depth" id="newDepth" value="32" min="8" max="128" step="1">
+        </label>
+        <label class="field">
+          <span>Slices <em>z</em></span>
+          <input type="number" name="slices" id="newSlices" value="32" min="1" max="128" step="1">
+        </label>
+      </div>
+      <div class="preset-row" aria-label="Size presets">
+        <button type="button" class="preset-chip" data-preset="24,24,20">Pocket <span>24² · 20</span></button>
+        <button type="button" class="preset-chip is-selected" data-preset="32,32,32">Studio <span>32² · 32</span></button>
+        <button type="button" class="preset-chip" data-preset="48,32,28">Wide <span>48×32 · 28</span></button>
+      </div>
+      <div class="modal-note">
+        <svg class="icon"><use href="#i-layers"/></svg>
+        <p><strong>How stacking works</strong> — every slice is a top-down cross-section. Paint them from the ground up and Stackform renders the stack as one crispy, rotatable object.</p>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit">Create blank stack <svg class="icon"><use href="#i-plus"/></svg></button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="modal volume-modal" id="volumeDialog" aria-labelledby="volumeTitle">
+  <form class="modal-card" id="volumeForm">
+    <header class="modal-head">
+      <div>
+        <span class="modal-eyebrow"><svg class="icon"><use href="#i-cube"/></svg>Voxel volume</span>
+        <h2 id="volumeTitle">Add a solid to the stack.</h2>
+        <p class="modal-lead">Build with volumes, then carve details one slice at a time. Lighting and edge tone are generated automatically.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <div class="shape-choices" role="radiogroup" aria-label="Volume shape">
+        <label class="shape-card is-selected">
+          <input type="radio" name="shape" value="cube" checked>
+          <svg class="icon"><use href="#i-cube"/></svg>
+          <span>Cube</span>
+        </label>
+        <label class="shape-card">
+          <input type="radio" name="shape" value="sphere">
+          <svg class="icon"><use href="#i-sphere"/></svg>
+          <span>Sphere</span>
+        </label>
+        <label class="shape-card">
+          <input type="radio" name="shape" value="cylinder">
+          <svg class="icon"><use href="#i-cylinder"/></svg>
+          <span>Cylinder</span>
+        </label>
+        <label class="shape-card">
+          <input type="radio" name="shape" value="cone">
+          <svg class="icon"><use href="#i-cone"/></svg>
+          <span>Cone</span>
+        </label>
+      </div>
+      <div class="dimension-grid">
+        <label class="slider-field">
+          <span class="field-label">Width <output id="volWidthOut">14</output></span>
+          <input type="range" name="width" id="volWidth" min="3" max="64" step="1" value="14">
+        </label>
+        <label class="slider-field">
+          <span class="field-label">Depth <output id="volDepthOut">14</output></span>
+          <input type="range" name="depth" id="volDepth" min="3" max="64" step="1" value="14">
+        </label>
+        <label class="slider-field">
+          <span class="field-label">Height <output id="volHeightOut">10</output></span>
+          <input type="range" name="height" id="volHeight" min="1" max="64" step="1" value="10">
+        </label>
+      </div>
+      <div class="volume-meta-row">
+        <div class="ink-pick">
+          <span class="ink-swatch" id="volumeInkSwatch"></span>
+          <div>
+            <span class="micro-label">Center ink</span>
+            <strong id="volumeInkHex">#D7FF5B</strong>
+          </div>
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="volumePreserve" checked>
+          <span class="check-box"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span>Preserve existing pixels</span>
+        </label>
+      </div>
+      <fieldset class="placement-field">
+        <legend>Place volume at</legend>
+        <label class="radio-row"><input type="radio" name="placement" value="ground" checked><span>Ground <em>z0</em></span></label>
+        <label class="radio-row"><input type="radio" name="placement" value="current"><span>Current slice <em id="volumeCurrentLabel">z1</em></span></label>
+      </fieldset>
+      <p class="field-note" id="volumeNote">A 14 × 14 × 10 cube will be centered in the footprint. The stack stays centered as it grows.</p>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-cube"/></svg>Add volume</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="modal import-modal" id="importDialog" aria-labelledby="importTitle">
+  <form class="modal-card" id="importForm">
+    <header class="modal-head">
+      <div>
+        <span class="modal-eyebrow"><svg class="icon"><use href="#i-import"/></svg>Import strip</span>
+        <h2 id="importTitle">Read a slice strip.</h2>
+        <p class="modal-lead">One horizontal row of slices, ground slice on the left, roof on the right.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body import-body">
+      <div class="import-preview">
+        <canvas id="importPreviewCanvas" aria-label="Preview of imported slice strip"></canvas>
+        <span class="import-filename" id="importFilename">strip.png</span>
+      </div>
+      <div class="import-details">
+        <div class="import-stat-row">
+          <span><b id="importPixels">0</b> px strip</span>
+          <span><b id="importSlots">—</b> auto slices</span>
+        </div>
+        <label class="field">
+          <span>Slice count</span>
+          <input type="number" id="importCount" min="1" max="128" step="1" value="16">
+        </label>
+        <p class="import-readout" id="importReadout">Slice size —</p>
+        <label class="check-row">
+          <input type="checkbox" id="importRemoveBg">
+          <span class="check-box"><svg class="icon"><use href="#i-check"/></svg></span>
+          <span>Strip near-white background</span>
+        </label>
+        <p class="import-warning" id="importWarning" hidden><svg class="icon"><use href="#i-warning"/></svg><span>Strip width must divide evenly by the slice count.</span></p>
+        <p class="field-note">Imports replace the current project. Use <b>Save</b> first if you want to keep this object.</p>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit" id="importConfirmBtn" disabled><svg class="icon"><use href="#i-import"/></svg>Import slices</button>
+    </footer>
+  </form>
+</dialog>
+
+<dialog class="modal confirm-modal" id="confirmDialog" aria-labelledby="confirmTitle">
+  <div class="modal-card">
+    <header class="modal-head">
+      <div>
+        <span class="modal-eyebrow"><svg class="icon"><use href="#i-warning"/></svg>Heads up</span>
+        <h2 id="confirmTitle">Replace this object?</h2>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body">
+      <p class="confirm-copy" id="confirmCopy">Your current slices will be replaced. Save the project first if you want to keep a copy.</p>
+    </div>
+    <footer class="modal-foot">
+      <button class="btn btn-ghost" type="button" id="confirmCancelBtn" data-close>Cancel</button>
+      <button class="btn btn-danger" type="button" id="confirmOkBtn">Replace object</button>
+    </footer>
+  </div>
+</dialog>
+
+<dialog class="modal help-modal" id="helpDialog" aria-labelledby="helpTitle">
+  <div class="modal-card help-card">
+    <header class="modal-head">
+      <div>
+        <span class="modal-eyebrow"><svg class="icon"><use href="#i-keyboard"/></svg>Field guide</span>
+        <h2 id="helpTitle">Small slices. Every angle.</h2>
+        <p class="modal-lead">A sprite stack is a tiny 3D object made from flat cross-sections. Paint it once, spin it forever.</p>
+      </div>
+      <button class="icon-btn" type="button" data-close aria-label="Close dialog"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="modal-body help-body">
+      <div class="help-steps">
+        <div class="help-step"><span>01</span><div><strong>Paint a slice</strong><p>Select a layer from the stack. Draw its top-down cross-section in the slice painter. Higher slices sit above lower ones.</p></div></div>
+        <div class="help-step"><span>02</span><div><strong>Stack upward</strong><p>Use thin changes between slices for smooth curvature. Use color bands at the edges to fake lit sides.</p></div></div>
+        <div class="help-step"><span>03</span><div><strong>Orbit the stage</strong><p>Drag to turn the object, drag vertically to pitch the camera, and scroll to zoom. Hit <kbd>F</kbd> to reset.</p></div></div>
+        <div class="help-step"><span>04</span><div><strong>Ship the strip</strong><p>Export a horizontal sprite strip for your engine, or a standalone HTML viewer to share the object.</p></div></div>
+      </div>
+      <div class="shortcut-panel">
+        <span class="micro-label">Keyboard map</span>
+        <div class="shortcut-grid">
+          <div><span>Tools</span><kbd>B</kbd><kbd>E</kbd><kbd>G</kbd><kbd>I</kbd></div>
+          <div><span>Shapes</span><kbd>L</kbd><kbd>R</kbd><kbd>O</kbd><kbd>V</kbd></div>
+          <div><span>Undo / redo</span><kbd>⌘Z</kbd><kbd>⇧⌘Z</kbd></div>
+          <div><span>Brush size</span><kbd>[</kbd><kbd>]</kbd></div>
+          <div><span>Slice nav</span><kbd>,</kbd><kbd>.</kbd></div>
+          <div><span>Mirror</span><kbd>M</kbd><kbd>⇧M</kbd></div>
+          <div><span>Eyedropper</span><kbd>Alt</kbd><span class="shortcut-plus">+ click</span></div>
+          <div><span>Nudge slice</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+          <div><span>Reset camera</span><kbd>F</kbd></div>
+          <div><span>Save project</span><kbd>⌘S</kbd></div>
+          <div><span>Close / dismiss</span><kbd>Esc</kbd></div>
+        </div>
+        <p class="help-footnote">Alt-click anywhere on the slice to sample a color. Right-click with the pencil to erase. Symmetry mirrors every stroke across the slice.</p>
+      </div>
+    </div>
+    <footer class="modal-foot">
+      <span class="modal-footnote"><svg class="icon"><use href="#i-spark"/></svg>Export includes a self-contained viewer.</span>
+      <button class="btn btn-primary" type="button" data-close>Back to the studio</button>
+    </footer>
+  </div>
+</dialog>
+
+<div class="drop-overlay" id="dropOverlay" hidden>
+  <div class="drop-card">
+    <div class="drop-icon"><svg class="icon"><use href="#i-import"/></svg></div>
+    <span class="modal-eyebrow">Drop to import</span>
+    <h2>PNG slice strip or .stack project</h2>
+    <p>Horizontal strip, ground slice left. You can fine-tune the count after dropping.</p>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".png,.json,.stack,image/png,application/json" hidden>
+
+<script src="core.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

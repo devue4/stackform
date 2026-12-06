@@ -1,0 +1,122 @@
+# STACKFORM
+
+A browser-based sprite-stacking studio for building 3D-looking pixel objects out of horizontal voxel slices. Paint one cross-section at a time, orbit a live 3D stage, add primitive volumes, and export production-ready sprite strips or a standalone interactive viewer.
+
+![Stackform editor](screenshot.png)
+
+## Run it
+
+There is no build step and no package install.
+
+**Recommended**
+
+```bash
+python -m http.server 8000
+```
+
+Open `http://localhost:8000`.
+
+You can also open `index.html` directly. A local server is recommended so browser storage and file workflows behave consistently. Google Fonts are optional; the interface falls back to system fonts offline.
+
+## How it works
+
+A stack is one horizontal strip of slices, ground slice on the left and roof on the right. Each slice is a top-down cross-section. The 3D stage renders the stack bottom to top with nearest-neighbour sampling, a one-pixel outer ink line, and a camera-locked studio floor.
+
+The renderer follows the sprite-stacking rules used by the bundled skill:
+
+- symmetric pixel-centre sampling for stable rotation;
+- bottom-to-top slice passes with vertical lift and camera squash;
+- one outline around the finished stack, never around each slice;
+- integer-scale nearest-neighbour display;
+- a ground grid and contact shadow for spatial context.
+
+## Features
+
+- **Slice painter** — pencil, eraser, flood fill, eyedropper, line, rectangle and ellipse tools, brush sizes, X/Y symmetry, onion skin, pixel grid, layer zoom.
+- **Slice stack** — add, duplicate, reorder, delete and clear slices; live thumbnail per layer.
+- **True 3D stage** — drag to orbit, drag vertically to pitch, scroll to zoom, spin toggle, outline toggle, camera-aligned floor and optional minimal grid.
+- **Voxel volumes** — add a cube, sphere, cylinder or cone with generated shading, placed on the ground or from the current slice; preserve existing pixels or overwrite.
+- **Sample objects** — Lumen Cap, Turbo Finch and Tidal Relic are procedurally built voxel stacks, ready to edit.
+- **Import** — drop or choose a horizontal PNG slice strip, auto-detect the slice count, optionally strip a flat near-white background, or open a `.stack.json` project.
+- **Export** — slice strip PNG, editable project JSON, and a self-contained interactive HTML viewer with orbit, spin, zoom and its own floor grid.
+- **Autosave** — the current project is saved locally after edits and restored on the next visit.
+- **Responsive** — a split desktop workspace collapses into a single-stage phone layout with a drawer inspector.
+- **Accessible foundations** — keyboard shortcuts, focus-visible states, labelled controls, reduced-motion support and an anti-aliasing-free pixel display.
+
+## Controls
+
+### Mouse / touch
+
+| Action | Control |
+| --- | --- |
+| Orbit the 3D stage | Drag horizontally |
+| Pitch the camera | Drag vertically |
+| Zoom the stage | Mouse wheel or header `+` / `−` |
+| Paint | Click or drag on the slice canvas |
+| Pick a pixel colour | `Alt` + click, or the eyedropper tool |
+| Erase quickly | Right-click and drag |
+| Constrain a line / shape | Hold `Shift` while dragging |
+
+### Keyboard
+
+| Action | Shortcut |
+| --- | --- |
+| Pencil / Eraser / Fill / Eyedropper | `B` / `E` / `G` / `I` |
+| Line / Rectangle / Ellipse | `L` / `R` / `O` |
+| Voxel volume | `V` |
+| Undo / Redo | `Ctrl+Z` / `Ctrl+Shift+Z` |
+| Brush size | `[` / `]` |
+| Previous / next slice | `,` / `.` |
+| Mirror X / Mirror Y | `M` / `Shift+M` |
+| Nudge current slice | Arrow keys while the canvas is focused |
+| Reset camera | `F` |
+| Save project file | `Ctrl+S` |
+| Shortcuts & guide | `?` |
+
+## File formats
+
+### Slice strip PNG
+
+One horizontal strip, `width × count` pixels by `height` pixels. Slice 0 (ground) is leftmost. Transparent pixels are empty voxels.
+
+### Stackform project
+
+A JSON object containing the project dimensions, the horizontal slice strip as an embedded PNG, and the current editor camera/ink metadata.
+
+```json
+{
+  "format": "stackform",
+  "version": 1,
+  "name": "Lumen Cap",
+  "width": 32,
+  "height": 32,
+  "count": 32,
+  "sheet": "data:image/png;base64,...",
+  "editor": { "activeLayer": 24, "color": "#D7FF5B", "view": { } }
+}
+```
+
+### Viewer HTML
+
+A single, dependency-free HTML file with the stack embedded. It includes orbit controls, spin, zoom and reset, and can be opened from disk or hosted anywhere.
+
+## Project files
+
+```text
+index.html    shell, icons, dialogs and help
+styles.css    complete visual system and responsive layouts
+core.js       colour math, voxel volume builder and procedural samples
+app.js        editor state, software stage renderer, painter, import/export
+screenshot.png
+```
+
+## Notes
+
+- Local drafts use the storage key `stackform.draft.v1`.
+- Slice count is capped at 128 and each footprint dimension at 128 px for a predictable editor budget.
+- The generated viewer uses the same software slice rasterizer as the editor, so exported objects match the stage.
+- The sample artists are generated at runtime; there are no external image assets.
+
+## License
+
+MIT © 2026 Stackform contributors. See [LICENSE](LICENSE).
