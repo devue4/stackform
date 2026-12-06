@@ -2339,6 +2339,16 @@
     });
   }
 
+  function confirmProjectReplacement(title, okLabel) {
+    if (!state.project || state.pristine) return Promise.resolve(true);
+    return askConfirm({
+      title,
+      message: "This replaces “" + projectNameSafe(state.project) +
+        "” and its undo history. Cancel and download the current project if you want to keep it.",
+      okLabel,
+    });
+  }
+
   function openNewDialog() {
     closeMenus();
     if (dom.newDialog.open) return;
@@ -2354,12 +2364,15 @@
     }, 30);
   }
 
-  function submitNewProject(event) {
+  async function submitNewProject(event) {
     event.preventDefault();
+    if (dom.confirmDialog.open) return;
     const name = dom.newName.value.trim() || "Untitled Object";
     const width = clampInt(dom.newWidth.value, 8, MAX_DIM, 32);
     const depth = clampInt(dom.newDepth.value, 8, MAX_DIM, 32);
     const slices = clampInt(dom.newSlices.value, 1, MAX_LAYERS, 24);
+    if (!(await confirmProjectReplacement("Start a new project?", "Create new project"))) return;
+    if (!dom.newDialog.open) return;
     const project = createBlankProject(name, width, depth, slices);
     dom.newDialog.close();
     setProject(project, {
@@ -2635,16 +2648,7 @@
   async function loadSampleById(id, force = false) {
     const sample = SAMPLES[id];
     if (!sample) return;
-    if (!force && state.project && !state.pristine && state.stats.voxels > 0) {
-      const ok = await askConfirm({
-        title: "Load " + sample.label + "?",
-        message:
-          "This replaces “" + projectNameSafe(state.project) +
-          "”. Download the project first if you want to keep a copy.",
-        okLabel: "Load sample",
-      });
-      if (!ok) return;
-    }
+    if (!force && !(await confirmProjectReplacement("Load " + sample.label + "?", "Load sample"))) return;
     try {
       const project = sample.build();
       setProject(project, {
@@ -2840,7 +2844,7 @@
   async function submitPngImport(event) {
     event.preventDefault();
     const pending = state.pendingImport;
-    if (!pending) return;
+    if (!pending || dom.confirmDialog.open || dom.importConfirmBtn.disabled) return;
     const count = clampInt(dom.importCount.value, 1, 128, 1);
     const sliceWidth = pending.width / count;
     if (
@@ -2893,6 +2897,12 @@
         layers,
       };
 
+      if (!(await confirmProjectReplacement("Import this PNG strip?", "Replace with PNG"))) {
+        updateImportValidation();
+        dom.importConfirmBtn.innerHTML = '<svg class="icon"><use href="#i-import"></use></svg>Import slices';
+        return;
+      }
+      if (!dom.importDialog.open || state.pendingImport !== pending) return;
       clearPendingImport();
       dom.importDialog.close();
       setProject(project, {
@@ -2970,16 +2980,7 @@
       const text = await file.text();
       const data = JSON.parse(text);
       const loaded = await projectFromStoredData(data);
-      if (!state.pristine && state.stats.voxels > 0) {
-        const ok = await askConfirm({
-          title: "Import this project?",
-          message:
-            "This replaces “" + projectNameSafe(state.project) +
-            "”. Download the current project first if you want to keep it.",
-          okLabel: "Import project",
-        });
-        if (!ok) return;
-      }
+      if (!(await confirmProjectReplacement("Import this project?", "Import project"))) return;
       const ok = setProject(loaded.project, {
         activeLayer: loaded.editor.activeLayer,
         view: loaded.editor.view || undefined,
