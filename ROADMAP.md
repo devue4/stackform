@@ -6,7 +6,7 @@ This is an ordered backlog, not a release calendar. Keep the editor install-free
 
 - [x] Protect edited work before replacing a project via New, PNG/JSON import, or Samples (#1).
 - [x] Publish a known-good 32-slice PNG and a Unity 6 import guide (#2).
-- [ ] Exercise editor → PNG → editor and editor → JSON → editor in a browser. Include a rectangular slice, a layer with transparency, a malformed file, and a cancelled replacement. Compare output pixels or layer data, not just a toast.
+- [x] Exercise editor → PNG → editor and editor → JSON → editor in a browser. Include a rectangular slice, a layer with transparency, a malformed file, and a cancelled replacement. Compare output pixels or layer data, not just a toast.
 - [ ] Smoke-test Chrome on a real Android phone: touch paint, orbit, undo/redo, download, reload/restore. Check keyboard-only and reduced-motion paths on desktop.
 - [ ] Add one small CI gate for the existing Node tests and the smallest reliable browser smoke test. Keep dev tooling out of the app runtime.
 - [ ] Profile a representative dense stack while orbiting on a mid-range phone. Measure frame time and memory before changing the renderer or undo storage. Investigate allocation and full-layer snapshots only if the recording shows a bottleneck.

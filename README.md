@@ -110,6 +110,17 @@ A JSON object containing the project dimensions, the horizontal slice strip as a
 
 A single, dependency-free HTML file with the stack embedded. It includes orbit controls, spin, zoom and reset, and can be opened from disk or hosted anywhere.
 
+## Tests
+
+```bash
+node --test tests/project-replacement.test.cjs
+python -m pip install -r tests/requirements-browser.txt
+python -m playwright install chromium --only-shell
+python tests/browser-roundtrip.py
+```
+
+The browser check starts its own local HTTP server. It compares each RGBA layer after importing and exporting a rectangular transparent PNG, reopens an editable JSON project, and checks cancellation, invalid-file handling, and draft restore. It runs desktop Chromium and Chromium with a Pixel 7 profile; emulation isn't an Android device test. Playwright is for tests only, not an app dependency.
+
 ## Project files
 
 ```text
