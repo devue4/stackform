@@ -1,0 +1,34 @@
+# STACKFORM roadmap
+
+This is an ordered backlog, not a release calendar. Keep the editor install-free, usable on touch and desktop, and compatible with GitHub Pages. Routine work goes through small tested pull requests.
+
+## Now: make editing and saving dependable
+
+- [x] Protect edited work before replacing a project via New, PNG/JSON import, or Samples (#1).
+- [x] Publish a known-good 32-slice PNG and a Unity 6 import guide (#2).
+- [ ] Exercise editor → PNG → editor and editor → JSON → editor in a browser. Include a rectangular slice, a layer with transparency, a malformed file, and a cancelled replacement. Compare output pixels or layer data, not just a toast.
+- [ ] Smoke-test Chrome on a real Android phone: touch paint, orbit, undo/redo, download, reload/restore. Check keyboard-only and reduced-motion paths on desktop.
+- [ ] Add one small CI gate for the existing Node tests and the smallest reliable browser smoke test. Keep dev tooling out of the app runtime.
+- [ ] Profile a representative dense stack while orbiting on a mid-range phone. Measure frame time and memory before changing the renderer or undo storage. Investigate allocation and full-layer snapshots only if the recording shows a bottleneck.
+
+## Next: make assets easier to finish
+
+- Start timeline work with explicit frames, play/pause, and FPS. An old project must still open as a single-frame project. Test a save/export/reopen cycle before adding onion-skinning between frames.
+- Prioritize selection/transforms and palettes before layer groups or direct voxel painting. Confirm shortcuts work with focus and touch alternatives exist before shipping.
+
+## Later: integration based on demand
+
+- Keep PNG slices and editable project JSON stable. Add one real runtime integration sample, then evaluate Unity/Godot helpers or frame-sheet export from feedback.
+- Treat VOX and OBJ conversion as later work; validate orientation, transparency, and file compatibility before committing to either.
+
+## Reaching game developers
+
+- Show paint → orbit → export in the README; keep the editor and sample usable without installing a package.
+- Collect specific feedback from actual users before adding new export formats. Prepare a short showcase with a demo for relevant communities; publish only where permitted and approved.
+- Track organic stars toward 100 alongside forks, reproducible issues, and evidence people successfully import assets. A star count is a goal, not a deadline.
+
+## Known engineering risks
+
+- Editor and exported HTML use separate renderer implementations in `app.js`. Add a parity fixture before extracting or changing either path.
+- One browser-local draft is not a substitute for a backup. Keep explicit JSON download easy to find; test quota failure and restore behavior before changing storage.
+- Layer limits and non-square strip guesses deserve regression tests. Do not silently rescale or reorder existing data.
