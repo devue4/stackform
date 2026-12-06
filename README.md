@@ -10,7 +10,9 @@ Make 3D-looking pixel art from flat slices. Paint a cross-section, orbit the res
 2. Paint a pixel on the selected slice and orbit the **3D Stage** to see the change. On a phone, switch between **Paint slice** and **3D stage**.
 3. Use **Export → Slice strip PNG** for the game asset, or **Export → Interactive viewer** for a self-contained HTML file. Use **Save** to keep an editable `.stack.json` backup. The PNG does not contain your camera or editor settings.
 
-![Stackform editor](screenshot.png)
+[![Workflow demo: paint one layer, orbit the stack, then export a transparent PNG](docs/workflow-preview.gif)](https://devue4.github.io/stackform/)
+
+[Still screenshot](screenshot.png) · [Development roadmap](ROADMAP.md)
 
 ## Run it
 
