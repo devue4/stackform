@@ -1,6 +1,14 @@
 # STACKFORM
 
-A browser-based sprite-stacking studio for building 3D-looking pixel objects out of horizontal voxel slices. Paint one cross-section at a time, orbit a live 3D stage, add primitive volumes, and export production-ready sprite strips or a standalone interactive viewer.
+Make 3D-looking pixel art from flat slices. Paint a cross-section, orbit the result in your browser, then export a transparent sprite strip for your game or a standalone HTML viewer to share.
+
+**[Open the live editor](https://devue4.github.io/stackform/)** · [Download the sample PNG](https://devue4.github.io/stackform/examples/lumen-cap.png) · [Import into Unity 6](docs/unity-quickstart.md)
+
+## Try it in a minute
+
+1. Open the editor and choose **Samples → Lumen Cap**.
+2. Paint a pixel on the selected slice and orbit the **3D Stage** to see the change. On a phone, switch between **Paint slice** and **3D stage**.
+3. Use **Export → Slice strip PNG** for the game asset, or **Export → Interactive viewer** for a self-contained HTML file. Use **Save** to keep an editable `.stack.json` backup. The PNG does not contain your camera or editor settings.
 
 ![Stackform editor](screenshot.png)
 
@@ -34,7 +42,7 @@ The renderer follows the sprite-stacking rules used by the bundled skill:
 
 - **Slice painter** — pencil, eraser, flood fill, eyedropper, line, rectangle and ellipse tools, brush sizes, X/Y symmetry, onion skin, pixel grid, layer zoom.
 - **Slice stack** — add, duplicate, reorder, delete and clear slices; live thumbnail per layer.
-- **True 3D stage** — drag to orbit, drag vertically to pitch, scroll to zoom, spin toggle, outline toggle, camera-aligned floor and optional minimal grid.
+- **Live sprite-stack stage** — drag to orbit, drag vertically to pitch, scroll to zoom, spin toggle, outline toggle, camera-aligned floor and optional minimal grid.
 - **Voxel volumes** — add a cube, sphere, cylinder or cone with generated shading, placed on the ground or from the current slice; preserve existing pixels or overwrite.
 - **Sample objects** — Lumen Cap, Turbo Finch and Tidal Relic are procedurally built voxel stacks, ready to edit.
 - **Import** — drop or choose a horizontal PNG slice strip, auto-detect the slice count, optionally strip a flat near-white background, or open a `.stack.json` project.
@@ -115,7 +123,7 @@ screenshot.png
 - Local drafts use the storage key `stackform.draft.v1`.
 - Slice count is capped at 128 and each footprint dimension at 128 px for a predictable editor budget.
 - The generated viewer uses the same software slice rasterizer as the editor, so exported objects match the stage.
-- The sample artists are generated at runtime; there are no external image assets.
+- The three editor samples are generated at runtime. The downloadable Lumen Cap strip is a copy of one sample.
 
 ## License
 
