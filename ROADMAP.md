@@ -13,7 +13,8 @@ This is an ordered backlog, not a release calendar. Keep the editor install-free
 
 ## Next: make assets easier to finish
 
-- Start timeline work with explicit frames, play/pause, and FPS. An old project must still open as a single-frame project. Test a save/export/reopen cycle before adding onion-skinning between frames.
+- [x] Timeline with editable frames, playback/FPS, version 1 project compatibility, and a browser save/reopen test.
+- [ ] Prototype frame onion-skin and an animated export only after the timeline has been exercised in real projects.
 - Prioritize selection/transforms and palettes before layer groups or direct voxel painting. Confirm shortcuts work with focus and touch alternatives exist before shipping.
 
 ## Later: integration based on demand
