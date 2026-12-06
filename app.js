@@ -30,6 +30,9 @@
   const SEEN_KEY = "stackform.seen.v1";
   const MAX_LAYERS = 128;
   const MAX_DIM = 128;
+  const MAX_FRAMES = 8;
+  const DEFAULT_FPS = 8;
+  const MAX_FPS = 24;
   const HISTORY_LIMIT = 36;
   const HISTORY_BYTES = 64 * 1024 * 1024;
 
@@ -78,6 +81,13 @@
 
   const dom = {
     app: byId("app"),
+    framePlay: byId("framePlay"),
+    frameAdd: byId("frameAdd"),
+    frameDuplicate: byId("frameDuplicate"),
+    frameDelete: byId("frameDelete"),
+    frameFps: byId("frameFps"),
+    frameList: byId("frameList"),
+    framePosition: byId("framePosition"),
     projectName: byId("projectName"),
     saveState: byId("saveState"),
     saveStateText: byId("saveStateText"),
@@ -211,6 +221,7 @@
 
   const state = {
     project: null,
+    animation: newAnimation(),
     activeLayer: 0,
     tool: "pencil",
     lastPaintTool: "pencil",
@@ -622,7 +633,7 @@
     dom.stageVoxelCount.textContent = formatNumber(voxels) + (voxels === 1 ? " voxel" : " voxels");
     dom.statusStats.textContent = count + " slices · " + formatNumber(voxels) + " voxels";
     dom.sliceFootnote.textContent = count + (count === 1 ? " slice" : " slices");
-    dom.emptyPreview.hidden = voxels > 0;
+    dom.emptyPreview.hidden = state.animation.previewIndex !== null || voxels > 0;
     updateLayerActions();
   }
 
@@ -658,6 +669,7 @@
     trimHistory(state.undo, "undoBytes");
     state.redo = [];
     state.redoBytes = 0;
+    trimCachedFrameHistory();
     updateHistoryUI();
     return snapshot;
   }
@@ -873,6 +885,170 @@
     toast("Large stack — auto-spin paused to keep painting responsive.", "ok", 4400);
   }
 
+  /* The selected frame lives in state.project; null reserves its timeline slot. */
+  function newAnimation() {
+    return { frames: [null], selected: 0, fps: DEFAULT_FPS, previewIndex: null, started: 0 };
+  }
+
+  function updateTimeline() {
+    const { frames, selected, fps, previewIndex } = state.animation;
+    dom.framePlay.disabled = frames.length < 2;
+    dom.framePlay.textContent = previewIndex === null ? "Play" : "Stop";
+    dom.framePlay.setAttribute("aria-pressed", String(previewIndex !== null));
+    dom.frameAdd.disabled = frames.length >= MAX_FRAMES;
+    dom.frameDuplicate.disabled = frames.length >= MAX_FRAMES;
+    dom.frameDelete.disabled = frames.length < 2;
+    dom.frameFps.value = fps;
+    if (dom.frameList.children.length !== frames.length) {
+      dom.frameList.replaceChildren(...frames.map((_, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.frame = index;
+        button.setAttribute("aria-label", "Edit frame " + (index + 1));
+        button.textContent = String(index + 1);
+        return button;
+      }));
+    }
+    syncTimelinePosition();
+  }
+
+  function syncTimelinePosition() {
+    const { frames, selected, previewIndex } = state.animation;
+    Array.from(dom.frameList.children).forEach((button, index) => {
+      button.setAttribute("aria-pressed", String(index === selected));
+      button.classList.toggle("is-previewing", index === previewIndex);
+    });
+    const playing = previewIndex !== null;
+    dom.framePosition.textContent = (playing ? "Playing " + (previewIndex + 1) : "Editing " + (selected + 1)) +
+      " / " + frames.length;
+    const voxels = state.stats.voxels;
+    dom.emptyPreview.hidden = playing || voxels > 0;
+    dom.stageVoxelCount.textContent = playing ? "Frame " + (previewIndex + 1) + " / " + frames.length
+      : formatNumber(voxels) + (voxels === 1 ? " voxel" : " voxels");
+  }
+
+  function stopAnimation() {
+    if (state.animation.previewIndex === null) return;
+    state.animation.previewIndex = null;
+    updateTimeline();
+    requestPreviewRender();
+  }
+
+  function animationFrame() {
+    return {
+      layers: state.project.layers,
+      activeLayer: state.activeLayer,
+      undo: state.undo, redo: state.redo,
+      undoBytes: state.undoBytes, redoBytes: state.redoBytes,
+    };
+  }
+
+  function trimCachedFrameHistory() {
+    const cached = state.animation.frames.filter(Boolean);
+    let remaining = cached.reduce((bytes, frame) =>
+      bytes + (frame.undoBytes || 0) + (frame.redoBytes || 0), state.undoBytes + state.redoBytes);
+    for (const frame of cached) {
+      for (const [key, bytesKey] of [["undo", "undoBytes"], ["redo", "redoBytes"]]) {
+        while (remaining > HISTORY_BYTES && frame[key]?.length) {
+          const { bytes } = frame[key].shift();
+          frame[bytesKey] -= bytes;
+          remaining -= bytes;
+        }
+      }
+    }
+  }
+
+  function activateFrame(index) {
+    const timeline = state.animation;
+    const frame = timeline.frames[index];
+    timeline.frames[index] = null;
+    timeline.selected = index;
+    state.project.layers = frame.layers;
+    state.activeLayer = clamp(frame.activeLayer || 0, 0, frame.layers.length - 1);
+    state.undo = frame.undo || [];
+    state.redo = frame.redo || [];
+    state.undoBytes = frame.undoBytes || 0;
+    state.redoBytes = frame.redoBytes || 0;
+    state.pointer = null;
+    state.hover = null;
+    rebuildLayerCaches();
+    refreshStats();
+    renderLayerList({ scrollActive: true });
+    syncLayerHeader();
+    updateHistoryUI();
+    updateTimeline();
+    requestPainterRender();
+    requestPreviewRender();
+    trimCachedFrameHistory();
+  }
+
+  function selectFrame(index) {
+    const timeline = state.animation;
+    if (!state.project || state.pointer || !timeline.frames[index]) return;
+    stopAnimation();
+    timeline.frames[timeline.selected] = animationFrame();
+    activateFrame(index);
+    scheduleAutosave();
+  }
+
+  function insertFrame(duplicate) {
+    const timeline = state.animation;
+    if (!state.project || state.pointer || timeline.frames.length >= MAX_FRAMES) return;
+    stopAnimation();
+    const layers = state.project.layers.map((layer) =>
+      duplicate ? new Uint8ClampedArray(layer) : new Uint8ClampedArray(layer.length)
+    );
+    const next = timeline.selected + 1;
+    timeline.frames[timeline.selected] = animationFrame();
+    timeline.frames.splice(next, 0, { layers, activeLayer: state.activeLayer });
+    activateFrame(next);
+    dom.frameList.children[next].focus();
+    markChanged();
+  }
+
+  function bindTimeline() {
+    dom.framePlay.addEventListener("click", () => {
+      const timeline = state.animation;
+      if (timeline.previewIndex !== null) return stopAnimation();
+      if (timeline.frames.length < 2 || state.pointer) return;
+      timeline.started = performance.now();
+      timeline.previewIndex = timeline.selected;
+      if (isSmallViewport()) setMobileView("preview", { focus: false });
+      updateTimeline();
+      requestPreviewRender();
+    });
+    dom.frameList.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-frame]");
+      if (button) selectFrame(Number(button.dataset.frame));
+    });
+    dom.frameAdd.addEventListener("click", () => insertFrame(false));
+    dom.frameDuplicate.addEventListener("click", () => insertFrame(true));
+    dom.frameDelete.addEventListener("click", async () => {
+      const timeline = state.animation;
+      const selected = timeline.selected;
+      if (timeline.frames.length < 2 || state.pointer) return;
+      stopAnimation();
+      const approved = await askConfirm({
+        title: "Delete frame " + (selected + 1) + "?",
+        message: "Only this frame will be removed. This cannot be undone.",
+        okLabel: "Delete frame",
+      });
+      if (!approved || timeline !== state.animation || selected !== timeline.selected) return;
+      timeline.frames.splice(selected, 1);
+      const next = Math.min(selected, timeline.frames.length - 1);
+      activateFrame(next);
+      dom.frameList.children[next].focus();
+      markChanged();
+    });
+    dom.frameFps.addEventListener("change", () => {
+      const fps = clampInt(dom.frameFps.value, 1, MAX_FPS, DEFAULT_FPS);
+      state.animation.fps = fps;
+      state.animation.started = performance.now();
+      dom.frameFps.value = fps;
+      markChanged();
+    });
+  }
+
   function setProject(project, options = {}) {
     if (!project || !Array.isArray(project.layers)) return false;
     const width = clampInt(project.width, 1, MAX_DIM, 32);
@@ -894,6 +1070,9 @@
       height,
       layers,
     };
+    state.animation = options.animation
+      ? { ...newAnimation(), ...options.animation }
+      : newAnimation();
     state.layerCanvases = new Array(layers.length).fill(null);
     state.undo = [];
     state.redo = [];
@@ -932,6 +1111,7 @@
     resizePreviewCanvas();
     renderPreview();
     guardAutoSpin();
+    updateTimeline();
     if (options.persist !== false) {
       if (options.saveNow) saveDraftNow();
       else scheduleAutosave(500);
@@ -1209,8 +1389,10 @@
   }
 
   function renderPreview() {
-    const project = state.project;
-    if (!project) return;
+    if (!state.project) return;
+    const { previewIndex, frames } = state.animation;
+    const playbackFrame = previewIndex === null ? null : frames[previewIndex];
+    const project = playbackFrame ? { ...state.project, layers: playbackFrame.layers } : state.project;
     const canvas = dom.previewCanvas;
     const cw = canvas.width;
     const ch = canvas.height;
@@ -1229,7 +1411,9 @@
     const absSin = Math.abs(Math.sin(yaw));
     const footprintW = W * absCos + H * absSin;
     const footprintH = (H * absCos + W * absSin) * pitch;
-    const stackLift = (count - 1) * spacing;
+    // Keep the floor fixed if frames have different numbers of slices.
+    const maxCount = Math.max(count, state.project.layers.length, ...frames.map(frame => frame?.layers.length || 0));
+    const stackLift = (maxCount - 1) * spacing;
     const pad = 6;
     const artW = Math.max(24, Math.ceil(footprintW) + pad * 2);
     const artH = Math.max(24, Math.ceil(footprintH + stackLift) + pad * 2);
@@ -1292,10 +1476,20 @@
     const tick = (now) => {
       const dt = Math.min(0.08, Math.max(0, (now - frameLast) / 1000));
       frameLast = now;
-      if (!document.hidden && state.view.autoSpin && !state.previewDragging) {
+      if (!document.hidden && state.view.autoSpin && !state.previewDragging && state.animation.previewIndex === null) {
         state.view.yaw += dt * 0.55;
         if (state.view.yaw > Math.PI * 2) state.view.yaw -= Math.PI * 2;
         state.previewNeedsRender = true;
+      }
+      const timeline = state.animation;
+      if (!document.hidden && timeline.previewIndex !== null) {
+        const elapsedFrames = Math.max(0, Math.floor((now - timeline.started) * timeline.fps / 1000));
+        const index = (timeline.selected + elapsedFrames) % timeline.frames.length;
+        if (index !== timeline.previewIndex) {
+          timeline.previewIndex = index;
+          syncTimelinePosition();
+          state.previewNeedsRender = true;
+        }
       }
       if (state.previewNeedsRender && !document.hidden) renderPreview();
       requestAnimationFrame(tick);
@@ -1492,8 +1686,7 @@
      Save / autosave
      ========================================================= */
 
-  function buildSheetCanvas() {
-    const project = state.project;
+  function buildSheetCanvas(project = state.project) {
     if (!project) return null;
     const count = project.layers.length;
     const canvas = document.createElement("canvas");
@@ -1502,8 +1695,12 @@
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingEnabled = false;
     for (let z = 0; z < count; z++) {
-      const layerCanvas = getLayerCanvas(z);
-      if (layerCanvas) ctx.drawImage(layerCanvas, z * project.width, 0);
+      if (project === state.project) {
+        const layerCanvas = getLayerCanvas(z);
+        if (layerCanvas) ctx.drawImage(layerCanvas, z * project.width, 0);
+      } else {
+        ctx.putImageData(new ImageData(project.layers[z], project.width, project.height), z * project.width, 0);
+      }
     }
     return canvas;
   }
@@ -1513,8 +1710,20 @@
     if (!project) return null;
     const sheet = buildSheetCanvas();
     if (!sheet) return null;
+    const { frames, selected, fps } = state.animation;
+    const animation = frames.length > 1 || fps !== DEFAULT_FPS ? {
+      selected,
+      fps,
+      frames: frames.map(frame => frame ? {
+        count: frame.layers.length,
+        activeLayer: frame.activeLayer,
+        sheet: buildSheetCanvas({ width: project.width, height: project.height, layers: frame.layers })
+          .toDataURL("image/png"),
+      } : null),
+    } : undefined;
     return {
       format: FORMAT,
+      ...(animation ? { animation } : {}),
       version: VERSION,
       name: projectNameSafe(project),
       width: project.width,
@@ -2921,14 +3130,8 @@
     }
   }
 
-  async function projectFromStoredData(data) {
-    if (!data || typeof data !== "object") throw new Error("This is not a Stackform project");
-    if (!data.sheet || typeof data.sheet !== "string") throw new Error("Project has no slice strip");
-    const width = clampInt(data.width, 1, MAX_DIM, 0);
-    const height = clampInt(data.height, 1, MAX_DIM, 0);
-    const count = clampInt(data.count, 1, MAX_LAYERS, 0);
-    if (!width || !height || !count) throw new Error("Project dimensions are invalid");
-    const image = await loadImageUri(data.sheet);
+  async function decodeProjectLayers(source, width, height, count) {
+    const image = await loadImageUri(source);
     if (image.naturalWidth !== width * count || image.naturalHeight !== height) {
       throw new Error("The embedded strip does not match the project dimensions");
     }
@@ -2942,9 +3145,47 @@
     for (let z = 0; z < count; z++) {
       layers.push(ctx.getImageData(z * width, 0, width, height).data);
     }
+    return layers;
+  }
+
+  async function projectFromStoredData(data) {
+    if (!data || typeof data !== "object") throw new Error("This is not a Stackform project");
+    if (!data.sheet || typeof data.sheet !== "string") throw new Error("Project has no slice strip");
+    const width = clampInt(data.width, 1, MAX_DIM, 0);
+    const height = clampInt(data.height, 1, MAX_DIM, 0);
+    const count = clampInt(data.count, 1, MAX_LAYERS, 0);
+    if (!width || !height || !count) throw new Error("Project dimensions are invalid");
+    let animation;
+    if (data.animation !== undefined) {
+      const clip = data.animation;
+      if (!clip || !Array.isArray(clip.frames) || clip.frames.length < 1 || clip.frames.length > MAX_FRAMES ||
+          !Number.isInteger(clip.selected) || clip.selected < 0 || clip.selected >= clip.frames.length ||
+          clip.frames[clip.selected] !== null) {
+        throw new Error("Invalid animation timeline");
+      }
+      const frames = [];
+      for (let index = 0; index < clip.frames.length; index++) {
+        if (index === clip.selected) {
+          frames.push(null);
+          continue;
+        }
+        const frame = clip.frames[index];
+        if (!frame || !Number.isInteger(frame.count) || frame.count < 1 || frame.count > MAX_LAYERS ||
+            typeof frame.sheet !== "string" || !frame.sheet.startsWith("data:image/png;base64,")) {
+          throw new Error("Invalid animation frame");
+        }
+        frames.push({
+          layers: await decodeProjectLayers(frame.sheet, width, height, frame.count),
+          activeLayer: clampInt(frame.activeLayer, 0, frame.count - 1, 0),
+        });
+      }
+      animation = { selected: clip.selected, frames, fps: clampInt(clip.fps, 1, MAX_FPS, DEFAULT_FPS) };
+    }
+    const layers = await decodeProjectLayers(data.sheet, width, height, count);
     const editor = data.editor && typeof data.editor === "object" ? data.editor : {};
     const view = editor.view && typeof editor.view === "object" ? editor.view : null;
     return {
+      animation,
       project: {
         name: String(data.name || "Imported Object").slice(0, 42),
         width,
@@ -2983,6 +3224,7 @@
       if (!(await confirmProjectReplacement("Import this project?", "Import project"))) return;
       const ok = setProject(loaded.project, {
         activeLayer: loaded.editor.activeLayer,
+        animation: loaded.animation,
         view: loaded.editor.view || undefined,
         resetView: !loaded.editor.view,
         pristine: false,
@@ -4137,6 +4379,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
         const loaded = await projectFromStoredData(data);
         const ok = setProject(loaded.project, {
           activeLayer: loaded.editor.activeLayer,
+          animation: loaded.animation,
           view: loaded.editor.view || undefined,
           resetView: !loaded.editor.view,
           pristine: false,
@@ -4231,6 +4474,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     setupDialogs();
     bindTopbar();
     bindStage();
+    bindTimeline();
     bindPainter();
     bindColor();
     bindKeyboard();
@@ -4289,6 +4533,12 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
         color: state.color,
         view: JSON.parse(JSON.stringify(state.view)),
         pristine: state.pristine,
+        animation: {
+          count: state.animation.frames.length,
+          fps: state.animation.fps,
+          selected: state.animation.selected,
+          previewIndex: state.animation.previewIndex,
+        },
       }),
       buildViewerHtml,
       loadSample: (id) => loadSampleById(id, true),

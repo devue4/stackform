@@ -365,6 +365,20 @@
         </div>
       </footer>
     </section>
+    <section class="timeline" aria-label="Animation timeline">
+      <div class="timeline-tools">
+        <span class="timeline-title">Timeline</span>
+        <button id="framePlay" type="button" aria-pressed="false" disabled>Play</button>
+        <button id="frameAdd" type="button" aria-label="Add empty frame">+ Frame</button>
+        <button id="frameDuplicate" type="button" aria-label="Duplicate current frame">Duplicate</button>
+        <button id="frameDelete" type="button" aria-label="Delete current frame" disabled>Delete</button>
+      </div>
+      <div class="timeline-frames">
+        <div id="frameList" class="frame-list" role="group" aria-label="Animation frames"></div>
+        <span id="framePosition" class="timeline-position">Editing 1 / 1</span>
+        <label class="timeline-fps">FPS <input id="frameFps" type="number" min="1" max="24" step="1" value="8"></label>
+      </div>
+    </section>
   </main>
 
   <div class="inspector-backdrop" id="inspectorBackdrop" hidden></div>

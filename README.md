@@ -53,6 +53,13 @@ The renderer follows the sprite-stacking rules used by the bundled skill:
 - **Responsive** — a split desktop workspace collapses into a single-stage phone layout with a drawer inspector.
 - **Accessible foundations** — keyboard shortcuts, focus-visible states, labelled controls, reduced-motion support and an anti-aliasing-free pixel display.
 
+## Animate a stack
+
+1. Draw the first pose. Click **Duplicate** in the **Timeline** to copy it, or **+ Frame** to create an empty pose with the same slice dimensions.
+2. Pick a numbered frame and edit its slices. Each frame keeps its own recent undo history while the project is open.
+3. Set **FPS** (1–24) and click **Play** to loop on the stage. **Stop** returns to the selected edit frame. A project can contain up to eight frames.
+4. Use **Save** to keep every frame and the playback settings in the project JSON. **Slice strip PNG** and **Interactive viewer** still export the selected frame only.
+
 ## Controls
 
 ### Mouse / touch
@@ -91,7 +98,7 @@ One horizontal strip, `width × count` pixels by `height` pixels. Slice 0 (groun
 
 ### Stackform project
 
-A JSON object containing the project dimensions, the horizontal slice strip as an embedded PNG, and the current editor camera/ink metadata.
+A JSON object containing the project dimensions, the horizontal slice strip as an embedded PNG, and the current editor camera/ink metadata. An animated project adds an optional `animation` object with `fps`, a zero-based `selected` index and ordered `frames`. The selected entry is `null` because its PNG is already in the original top-level `sheet`; other entries include `count`, `activeLayer` and their PNG `sheet`. Older single-frame files open as one-frame projects, and older editors can still read the selected pose from a new file.
 
 ```json
 {
@@ -119,7 +126,7 @@ python -m playwright install chromium --only-shell
 python tests/browser-roundtrip.py
 ```
 
-The browser check starts its own local HTTP server. It compares each RGBA layer after importing and exporting a rectangular transparent PNG, reopens an editable JSON project, and checks cancellation, invalid-file handling, and draft restore. It runs desktop Chromium and Chromium with a Pixel 7 profile; emulation isn't an Android device test. Playwright is for tests only, not an app dependency.
+The browser check starts its own local HTTP server. It compares each RGBA layer after importing and exporting a rectangular transparent PNG, reopens an editable JSON project, and checks cancellation, invalid-file handling, draft restore, and timeline playback and editing. It runs desktop Chromium and Chromium with a Pixel 7 profile; emulation isn't an Android device test. Playwright is for tests only, not an app dependency.
 
 ## Project files
 

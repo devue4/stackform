@@ -87,6 +87,99 @@ def download(page, button):
     return info.value.path().read_bytes()
 
 
+def check_animation(page, base_layers):
+    timeline_state = lambda: page.evaluate("Stackform.getState().animation")
+    frame = lambda number: page.get_by_role("button", name=f"Edit frame {number}")
+    expect(frame(1)).to_be_visible()
+    expect(page.locator("#framePlay")).to_be_disabled()
+    page.locator("#frameDuplicate").click()
+    expect(frame(2)).to_have_attribute("aria-pressed", "true")
+    assert_art(page, base_layers)
+
+    if page.locator("#mobilePaintBtn").is_visible():
+        page.locator("#mobilePaintBtn").click()
+    painter = page.locator("#paintCanvas")
+    assert painter.bounding_box()
+    box = painter.bounding_box()
+    page.mouse.click(box["x"] + box["width"] * 11.5 / W,
+                     box["y"] + box["height"] * 7.5 / H)
+    altered = snapshot(page)["layers"]
+    assert altered != base_layers, "The duplicate was not edited"
+    frame(1).click()
+    assert_art(page, base_layers)
+    frame(2).click()
+    assert_art(page, altered)
+    page.locator("#undoBtn").click()
+    assert_art(page, base_layers)
+    page.locator("#redoBtn").click()
+    assert_art(page, altered)
+
+    # Confirm the stage shows the pixels from the playing frame, not only a changing frame number.
+    if page.locator("#mobilePreviewBtn").is_visible():
+        page.locator("#mobilePreviewBtn").click()
+    grab = "() => document.querySelector('#previewCanvas').toDataURL()"
+    edited_preview = page.evaluate(grab)
+    frame(1).click()
+    page.wait_for_function(f"(other) => ({grab})() !== other", arg=edited_preview)
+    first_preview = page.evaluate(grab)
+    frame(2).click()
+    page.wait_for_function(f"(first) => ({grab})() !== first", arg=first_preview)
+
+    fps = page.locator("#frameFps")
+    fps.fill("5")
+    fps.press("Tab")
+    page.locator("#framePlay").click()
+    expect(page.locator("#framePlay")).to_have_text("Stop")
+    page.wait_for_function(
+        f"(first) => Stackform.getState().animation.previewIndex === 0 && ({grab})() === first",
+        arg=first_preview,
+    )
+    assert timeline_state()["selected"] == 1
+    assert_art(page, altered)
+    page.locator("#framePlay").click()
+    expect(page.locator("#framePlay")).to_have_text("Play")
+    assert timeline_state()["previewIndex"] is None
+
+    page.locator("#frameAdd").click()
+    expect(frame(3)).to_have_attribute("aria-pressed", "true")
+    assert not any(any(layer) for layer in snapshot(page)["layers"])
+    page.locator("#frameDelete").click()
+    confirm_replace(page, accept=False)
+    expect(frame(3)).to_be_visible()
+    page.locator("#frameDelete").click()
+    confirm_replace(page, accept=True)
+    expect(frame(3)).to_have_count(0)
+    assert_art(page, altered)
+
+    page.locator("#exportBtn").click()
+    blob = download(page, page.locator('[data-export="json"]'))
+    project = json.loads(blob)
+    assert project["version"] == 1
+    assert project["animation"]["selected"] == 1
+    assert project["animation"]["fps"] == 5
+    assert project["animation"]["frames"][1] is None
+    invalid = {**project, "animation": {**project["animation"], "frames": [None, None]}}
+    input_file(page, "bad-clip.stack.json", "application/json", json.dumps(invalid).encode())
+    expect(page.get_by_text("Could not import that project file.", exact=True).last).to_be_visible()
+    assert_art(page, altered)
+    input_file(page, "clip.stack.json", "application/json", blob)
+    confirm_replace(page, accept=True)
+    expect(frame(2)).to_have_attribute("aria-pressed", "true")
+    expect(fps).to_have_value("5")
+    assert_art(page, altered)
+
+    expect(page.locator("#saveStateText")).to_contain_text("Saved")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("window.Stackform?.project != null")
+    expect(frame(2)).to_have_attribute("aria-pressed", "true")
+    expect(fps).to_have_value("5")
+    assert timeline_state()["previewIndex"] is None
+    frame(1).click()
+    assert_art(page, base_layers)
+    frame(2).click()
+    assert_art(page, altered)
+
+
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)
     try:
@@ -145,8 +238,9 @@ def check_context(browser, url, label, options):
         page.wait_for_function("window.Stackform?.project != null")
         expect(page.locator("#projectName")).to_have_value("Roundtrip project")
         assert_art(page, layers)
+        check_animation(page, layers)
         assert not errors, errors
-        print(f"PASS {label}: PNG, JSON, cancelled import, rejected file, and draft restore", flush=True)
+        print(f"PASS {label}: PNG, JSON, draft restore, and animation editing/playback", flush=True)
     finally:
         context.close()
 
