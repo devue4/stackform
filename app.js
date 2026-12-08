@@ -1040,13 +1040,16 @@
       dom.frameList.children[next].focus();
       markChanged();
     });
-    dom.frameFps.addEventListener("change", () => {
-      const fps = clampInt(dom.frameFps.value, 1, MAX_FPS, DEFAULT_FPS);
-      state.animation.fps = fps;
-      state.animation.started = performance.now();
-      dom.frameFps.value = fps;
-      markChanged();
-    });
+    dom.frameFps.addEventListener("change", commitFrameFps);
+  }
+
+  function commitFrameFps() {
+    const fps = clampInt(dom.frameFps.value, 1, MAX_FPS, DEFAULT_FPS);
+    dom.frameFps.value = fps;
+    if (state.animation.fps === fps) return;
+    state.animation.fps = fps;
+    state.animation.started = performance.now();
+    markChanged();
   }
 
   function setProject(project, options = {}) {
@@ -4251,6 +4254,15 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     document.addEventListener("keydown", (event) => {
       if (document.querySelector("dialog[open]")) return;
       const target = event.target;
+      const command = event.ctrlKey || event.metaKey;
+      // Save is a project-wide shortcut, even when an editor field is focused.
+      if (command && !event.altKey && event.key.toLowerCase() === "s" && state.project) {
+        event.preventDefault();
+        if (event.repeat) return;
+        if (target === dom.frameFps) commitFrameFps();
+        saveProjectFile();
+        return;
+      }
       const tag = target && target.tagName;
       const typing =
         target &&
@@ -4260,7 +4272,6 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
           tag === "SELECT");
       if (typing) return;
 
-      const command = event.ctrlKey || event.metaKey;
       if (command) {
         const key = event.key.toLowerCase();
         if (key === "z") {
@@ -4272,11 +4283,6 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
         if (key === "y") {
           event.preventDefault();
           redo();
-          return;
-        }
-        if (key === "s") {
-          event.preventDefault();
-          saveProjectFile();
           return;
         }
         return;
