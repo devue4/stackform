@@ -330,6 +330,42 @@ def check_exported_viewer(page):
             viewer.close()
 
 
+def check_quota_recovery(page):
+    # Simulate the real localStorage quota failure without allocating a huge clip.
+    state = page.locator("#saveStateText")
+    key = "stackform.draft.v1"
+    expect(state).to_contain_text("Saved")
+    old_draft = page.evaluate("key => localStorage.getItem(key)", key)
+    assert old_draft
+    page.evaluate("""key => {
+      const original = Storage.prototype.setItem;
+      window.restoreDraftStorage = () => { Storage.prototype.setItem = original; };
+      Storage.prototype.setItem = function (name, value) {
+        if (this === localStorage && name === key)
+          throw new DOMException("Test quota reached", "QuotaExceededError");
+        return original.call(this, name, value);
+      };
+    }""", key)
+
+    fps = page.locator("#frameFps")
+    fps.fill("11")
+    fps.press("Tab")
+    panel = page.locator("#draftRecovery")
+    expect(panel).to_be_visible()
+    expect(state).to_have_text("Local save unavailable")
+    assert page.evaluate("key => localStorage.getItem(key)", key) == old_draft
+    saved = json.loads(download(page, page.locator("#downloadDraft")))
+    assert saved["animation"]["fps"] == 11
+    expect(panel).to_be_visible()
+
+    page.evaluate("restoreDraftStorage()")
+    fps.fill("13")
+    fps.press("Tab")
+    expect(state).to_contain_text("Saved")
+    expect(panel).to_be_hidden()
+    assert json.loads(page.evaluate("key => localStorage.getItem(key)", key))["animation"]["fps"] == 13
+
+
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)
     try:
@@ -391,6 +427,7 @@ def check_context(browser, url, label, options):
         check_animation(page, layers)
         check_save_shortcut(page)
         check_exported_viewer(page)
+        check_quota_recovery(page)
         assert not errors, errors
         print(f"PASS {label}: PNG, JSON, draft restore, animation editing/playback, and keyboard save", flush=True)
     finally:
