@@ -180,6 +180,27 @@ def check_animation(page, base_layers):
     assert_art(page, altered)
 
 
+def check_save_shortcut(page):
+    fps = page.locator("#frameFps")
+    fps.fill("7")
+    with page.expect_download(timeout=5000) as saved:
+        fps.press("ControlOrMeta+s")
+    assert json.loads(saved.value.path().read_text(encoding="utf-8"))["animation"]["fps"] == 7
+    expect(fps).to_be_focused()
+
+    name = page.locator("#projectName")
+    if name.is_visible():
+        before = name.input_value()
+        name.press("End")
+        name.press("x")
+        with page.expect_download() as saved:
+            name.press("ControlOrMeta+s")
+        project = json.loads(saved.value.path().read_text(encoding="utf-8"))
+        assert project["name"] == before + "x", "Save should include the name before leaving the field"
+        name.press("ControlOrMeta+z")
+        expect(name).to_have_value(before)
+
+
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)
     try:
@@ -239,8 +260,9 @@ def check_context(browser, url, label, options):
         expect(page.locator("#projectName")).to_have_value("Roundtrip project")
         assert_art(page, layers)
         check_animation(page, layers)
+        check_save_shortcut(page)
         assert not errors, errors
-        print(f"PASS {label}: PNG, JSON, draft restore, and animation editing/playback", flush=True)
+        print(f"PASS {label}: PNG, JSON, draft restore, animation editing/playback, and keyboard save", flush=True)
     finally:
         context.close()
 
