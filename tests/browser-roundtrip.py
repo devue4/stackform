@@ -93,7 +93,11 @@ def check_animation(page, base_layers):
     frame = lambda number: page.get_by_role("button", name=f"Edit frame {number}")
     expect(frame(1)).to_be_visible()
     expect(page.locator("#framePlay")).to_be_disabled()
+    hint = page.locator("#frameHint")
+    expect(hint).to_be_visible()
+    expect(hint).to_contain_text("Duplicate the current pose")
     page.locator("#frameDuplicate").click()
+    expect(hint).to_be_hidden()
     expect(frame(2)).to_have_attribute("aria-pressed", "true")
     assert_art(page, base_layers)
 
