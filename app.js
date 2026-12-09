@@ -31,6 +31,9 @@
   const MAX_LAYERS = 128;
   const MAX_DIM = 128;
   const MAX_FRAMES = 8;
+  // Eight maximum-size RGBA poses total 64 MiB before PNG and base64 encoding.
+  // Leave room for base64 expansion, PNG overhead, and the JSON metadata.
+  const MAX_PROJECT_FILE_BYTES = 96 * 1024 * 1024;
   const DEFAULT_FPS = 8;
   const MAX_FPS = 24;
   const HISTORY_LIMIT = 36;
@@ -3240,7 +3243,7 @@
   }
 
   async function importProjectFile(file) {
-    if (file.size > 60 * 1024 * 1024) {
+    if (file.size > MAX_PROJECT_FILE_BYTES) {
       toast("That project file is too large.", "error");
       return;
     }
