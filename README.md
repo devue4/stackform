@@ -113,6 +113,33 @@ A JSON object containing the project dimensions, the horizontal slice strip as a
 }
 ```
 
+### Use animated slices in a Canvas 2D game
+
+Copy [the optional runtime example](examples/stack-animation.mjs) into your game. Save a `.stack.json` in Stackform and serve it alongside your game. The example loads either a static project or every pose of an animated one; the editor does not use this module.
+
+```js
+import { loadStackAnimation, frameAt, sliceRect } from "./stack-animation.mjs";
+
+const response = await fetch("./robot.stack.json");
+if (!response.ok) throw new Error("Could not load robot.stack.json");
+const clip = await loadStackAnimation(await response.json());
+const ctx = document.querySelector("canvas").getContext("2d");
+const start = performance.now();
+
+requestAnimationFrame(function draw(now) {
+  const pose = frameAt(clip, now - start);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  for (let z = 0; z < pose.count; z++) {
+    ctx.drawImage(pose.image, ...sliceRect(clip, z),
+      20, 160 - z * 2, clip.width * 2, clip.height * 2);
+  }
+  requestAnimationFrame(draw);
+});
+```
+
+This example draws the stack without rotation; for your own camera, use the same source rectangles with your renderer. Each pose has its own layer count, and its bottom slice is first. These are orbitable layers, not a row of flattened animation sprites.
+
 ### Viewer HTML
 
 A single, dependency-free HTML file with the stack embedded. It includes orbit controls, spin, zoom and reset, and can be opened from disk or hosted anywhere. For animated projects it loops from the first frame at the saved FPS, with a separate play/pause button. Playback starts paused if the browser requests reduced motion.

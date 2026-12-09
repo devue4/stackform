@@ -14,12 +14,14 @@ This is an ordered backlog, not a release calendar. Keep the editor install-free
 ## Next: make assets easier to finish
 
 - [x] Timeline with editable frames, playback/FPS, version 1 project compatibility, and a browser save/reopen test.
-- [ ] Prototype frame onion-skin and an animated export only after the timeline has been exercised in real projects.
+- [x] Export all poses as a standalone, orbitable HTML viewer (#8).
+- [ ] Prototype onion skinning after gathering real timeline feedback.
 - Prioritize selection/transforms and palettes before layer groups or direct voxel painting. Confirm shortcuts work with focus and touch alternatives exist before shipping.
 
 ## Later: integration based on demand
 
-- Keep PNG slices and editable project JSON stable. Add one real runtime integration sample, then evaluate Unity/Godot helpers or frame-sheet export from feedback.
+- [x] Demonstrate playback of existing project files in Canvas 2D without introducing another format.
+- Keep PNG slices and editable project JSON stable. Evaluate Unity/Godot helpers or frame-sheet export based on feedback.
 - Treat VOX and OBJ conversion as later work; validate orientation, transparency, and file compatibility before committing to either.
 
 ## Reaching game developers
