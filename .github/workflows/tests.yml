@@ -30,7 +30,8 @@ jobs:
         run: |
           python3 -m venv .venv
           .venv/bin/python -m pip install -r tests/requirements-browser.txt
-          .venv/bin/python -m playwright install --with-deps chromium --only-shell
+          # The hosted Ubuntu image already includes browser libraries.
+          .venv/bin/python -m playwright install chromium --only-shell
 
       - name: Test file and animation workflows in Chromium
         run: .venv/bin/python tests/browser-roundtrip.py
