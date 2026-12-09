@@ -85,6 +85,8 @@
     frameAdd: byId("frameAdd"),
     frameDuplicate: byId("frameDuplicate"),
     frameDelete: byId("frameDelete"),
+    frameEarlier: byId("frameEarlier"),
+    frameLater: byId("frameLater"),
     frameFps: byId("frameFps"),
     frameList: byId("frameList"),
     framePosition: byId("framePosition"),
@@ -898,6 +900,8 @@
     dom.frameAdd.disabled = frames.length >= MAX_FRAMES;
     dom.frameDuplicate.disabled = frames.length >= MAX_FRAMES;
     dom.frameDelete.disabled = frames.length < 2;
+    dom.frameEarlier.disabled = selected === 0;
+    dom.frameLater.disabled = selected === frames.length - 1;
     dom.frameFps.value = fps;
     if (dom.frameList.children.length !== frames.length) {
       dom.frameList.replaceChildren(...frames.map((_, index) => {
@@ -1006,6 +1010,22 @@
     markChanged();
   }
 
+  function moveFrame(direction) {
+    const timeline = state.animation;
+    const from = timeline.selected;
+    const to = from + direction;
+    if (!state.project || state.pointer || to < 0 || to >= timeline.frames.length) return;
+    stopAnimation();
+    // Move the active pose's null slot, not its live art or history. The
+    // displaced pose moves with its own cached layer and undo/redo state.
+    timeline.frames[from] = timeline.frames[to];
+    timeline.frames[to] = null;
+    timeline.selected = to;
+    updateTimeline();
+    dom.frameList.children[to].focus();
+    markChanged();
+  }
+
   function bindTimeline() {
     dom.framePlay.addEventListener("click", () => {
       const timeline = state.animation;
@@ -1023,6 +1043,8 @@
     });
     dom.frameAdd.addEventListener("click", () => insertFrame(false));
     dom.frameDuplicate.addEventListener("click", () => insertFrame(true));
+    dom.frameEarlier.addEventListener("click", () => moveFrame(-1));
+    dom.frameLater.addEventListener("click", () => moveFrame(1));
     dom.frameDelete.addEventListener("click", async () => {
       const timeline = state.animation;
       const selected = timeline.selected;

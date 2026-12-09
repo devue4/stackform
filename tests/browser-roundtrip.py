@@ -115,6 +115,35 @@ def check_animation(page, base_layers):
     page.locator("#redoBtn").click()
     assert_art(page, altered)
 
+    # Reordering moves the live pose and keeps its pixel undo history.
+    earlier = page.get_by_role("button", name="Move current frame earlier")
+    later = page.get_by_role("button", name="Move current frame later")
+    expect(later).to_be_disabled()
+    earlier.focus()
+    earlier.press("Enter")
+    expect(frame(1)).to_be_focused()
+    expect(frame(1)).to_have_attribute("aria-pressed", "true")
+    expect(earlier).to_be_disabled()
+    assert_art(page, altered)
+    page.locator("#undoBtn").click()
+    assert_art(page, base_layers)
+    page.locator("#redoBtn").click()
+    assert_art(page, altered)
+    frame(2).click()
+    assert_art(page, base_layers)
+
+    page.locator("#exportBtn").click()
+    reordered = download(page, page.locator('[data-export="json"]'))
+    input_file(page, "reordered.stack.json", "application/json", reordered)
+    confirm_replace(page, accept=True)
+    expect(frame(2)).to_have_attribute("aria-pressed", "true")
+    frame(1).click()
+    assert_art(page, altered)
+    later.click()
+    expect(later).to_be_disabled()
+    expect(frame(2)).to_have_attribute("aria-pressed", "true")
+    assert_art(page, altered)
+
     # Confirm the stage shows the pixels from the playing frame, not only a changing frame number.
     if page.locator("#mobilePreviewBtn").is_visible():
         page.locator("#mobilePreviewBtn").click()
@@ -137,9 +166,12 @@ def check_animation(page, base_layers):
     )
     assert timeline_state()["selected"] == 1
     assert_art(page, altered)
-    page.locator("#framePlay").click()
+    earlier.click()
     expect(page.locator("#framePlay")).to_have_text("Play")
     assert timeline_state()["previewIndex"] is None
+    expect(frame(1)).to_have_attribute("aria-pressed", "true")
+    assert_art(page, altered)
+    later.click()
 
     page.locator("#frameAdd").click()
     expect(frame(3)).to_have_attribute("aria-pressed", "true")
