@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import struct
 from threading import Thread
+from tempfile import TemporaryDirectory
 import zlib
 
 from playwright.sync_api import expect, sync_playwright
@@ -201,6 +202,70 @@ def check_save_shortcut(page):
         expect(name).to_have_value(before)
 
 
+def check_exported_viewer(page):
+    # The selected pose lives at the top level, and the three poses have unequal depths.
+    clip = page.evaluate("""() => {
+      const colors = ['#ff0000', '#00ff00', '#0000ff'];
+      const poses = [2, 3, 1].map((count, i) => {
+        const c = document.createElement('canvas');
+        c.width = 7 * count; c.height = 5;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = colors[i];
+        for (let z = 0; z < count; z++) {
+          ctx.fillRect(z * 7 + 2, 1, 3, 3);
+          ctx.globalAlpha = 0.5;
+          ctx.fillRect(z * 7 + 5, 2, 1, 1);
+          ctx.globalAlpha = 1;
+        }
+        return { count, activeLayer: 0, sheet: c.toDataURL() };
+      });
+      return { format: 'stackform', version: 1, name: 'Viewer regression', width: 7, height: 5,
+        ...poses[1], animation: { selected: 1, fps: 12, frames: [poses[0], null, poses[2]] } };
+    }""")
+    input_file(page, "viewer.stack.json", "application/json", json.dumps(clip).encode())
+    confirm_replace(page, accept=True)
+    before = snapshot(page)
+    page.locator("#exportBtn").click()
+    exported = download(page, page.locator('[data-export="viewer"]'))
+    assert snapshot(page) == before
+    expect(page.get_by_role("button", name="Edit frame 2")).to_have_attribute("aria-pressed", "true")
+
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "viewer.html"
+        path.write_bytes(exported)
+        viewer = page.context.new_page()
+        errors = []
+        viewer.on("pageerror", lambda error: errors.append(str(error)))
+        try:
+            viewer.add_init_script("window.requestAnimationFrame = cb => { window.renderAt = cb; };")
+            viewer.goto(path.as_uri())
+            expect(viewer.locator("#loading")).to_be_hidden()
+            expect(viewer.locator("#playBtn")).to_have_text("Play animation")
+            draw = """t => {
+              renderAt(t);
+              const c = document.querySelector('#viewer');
+              const rgba = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+              const found = [false, false, false];
+              for (let i = 0; i < rgba.length; i += 4) {
+                for (let ch = 0; ch < 3; ch++)
+                  if (rgba[i + 3] === 255 && rgba[i + ch] === 255 && rgba[i + (ch+1)%3] === 0 && rgba[i + (ch+2)%3] === 0)
+                    found[ch] = true;
+              }
+              return found;
+            }"""
+            red, green, blue = [True, False, False], [False, True, False], [False, False, True]
+            assert viewer.evaluate(draw, 1000) == red
+            viewer.locator("#playBtn").click()
+            for at, color in [(1000, red), (1083, red), (1084, green),
+                              (1167, blue), (1250, red), (1334, green)]:
+                assert viewer.evaluate(draw, at) == color, (at, color)
+            viewer.locator("#playBtn").click()
+            assert viewer.evaluate(draw, 3000) == green
+            assert not errors, errors
+        finally:
+            viewer.close()
+
+
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)
     try:
@@ -261,6 +326,7 @@ def check_context(browser, url, label, options):
         assert_art(page, layers)
         check_animation(page, layers)
         check_save_shortcut(page)
+        check_exported_viewer(page)
         assert not errors, errors
         print(f"PASS {label}: PNG, JSON, draft restore, animation editing/playback, and keyboard save", flush=True)
     finally:
