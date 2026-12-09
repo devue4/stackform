@@ -56,7 +56,7 @@ The renderer follows the sprite-stacking rules used by the bundled skill:
 ## Animate a stack
 
 1. Draw the first pose. Click **Duplicate** in the **Timeline** to copy it, or **+ Frame** to create an empty pose with the same slice dimensions.
-2. Pick a numbered frame and edit its slices. Each frame keeps its own recent undo history while the project is open.
+2. Pick a numbered frame and edit its slices. Use **Earlier** and **Later** to change the order without changing the pose you’re editing. Moving a frame stops playback and keeps that frame’s recent drawing undo history.
 3. Set **FPS** (1–24) and click **Play** to loop on the stage. **Stop** returns to the selected edit frame. A project can contain up to eight frames.
 4. Use **Save** to keep every frame and the playback settings in the project JSON. **Slice strip PNG** exports the selected frame only. **Interactive viewer** exports all frames and their playback speed, while keeping the stack orbitable.
 
