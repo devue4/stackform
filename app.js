@@ -3296,6 +3296,14 @@
         spread: Number(state.view.spread.toFixed(3)),
       },
     };
+    if (state.animation.frames.length > 1) {
+      config.fps = state.animation.fps;
+      config.frames = state.animation.frames.map(frame => frame ? {
+        count: frame.layers.length,
+        sheet: buildSheetCanvas({ width: project.width, height: project.height, layers: frame.layers }).toDataURL("image/png"),
+      } : { count: config.count, sheet: config.sheet });
+      delete config.sheet;
+    }
     const configJson = JSON.stringify(config).replace(/</g, "\\u003c");
     return `<!doctype html>
 <html lang="en">
@@ -3353,11 +3361,12 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
       <span>Stackform</span>
     </div>
     <h1>${title}</h1>
-    <p class="sub">${project.width} × ${project.height} footprint · ${project.layers.length} slices</p>
+    <p class="sub">${project.width} × ${project.height} footprint · ${config.frames ? `${config.frames.length} frames · ${config.fps} FPS` : `${project.layers.length} slices`}</p>
   </header>
   <div class="credit">Sprite stack viewer</div>
   <div class="hint">Drag to orbit · Scroll to zoom</div>
   <div class="controls">
+    ${config.frames ? '<button id="playBtn" type="button">Play animation</button>' : ''}
     <button id="spinBtn" type="button" aria-pressed="true">Pause spin</button>
     <span class="rule" aria-hidden="true"></span>
     <div class="zoom-control">
@@ -3388,6 +3397,13 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     var W = Math.max(1, config.width || 1);
     var H = Math.max(1, config.height || 1);
     var COUNT = Math.max(1, config.count || 1);
+    var frames = config.frames || [{ count: COUNT, sheet: config.sheet }];
+    var frameData = [];
+    var frameIndex = -1;
+    var clipStart = null;
+    var playing = false;
+    var maxCount = frames.reduce(function (max, frame) { return Math.max(max, frame.count); }, 1);
+    var playBtn = document.getElementById("playBtn");
     var initialView = config.view || {};
     var yaw = Number.isFinite(Number(initialView.yaw)) ? Number(initialView.yaw) : -0.68;
     var pitch = Math.max(0.35, Math.min(1, Number(initialView.pitch) || 0.7));
@@ -3683,7 +3699,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
       var absSin = Math.abs(Math.sin(yaw));
       var footprintW = W * absCos + H * absSin;
       var footprintH = (H * absCos + W * absSin) * pitch;
-      var stackLift = (COUNT - 1) * spacing;
+      var stackLift = (maxCount - 1) * spacing;
       var pad = 7;
       var artW = Math.max(24, Math.ceil(footprintW) + pad * 2);
       var artH = Math.max(24, Math.ceil(footprintH + stackLift) + pad * 2);
@@ -3714,6 +3730,11 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
       if (spin && !dragging) {
         yaw += dt * 0.55;
         needs = true;
+      }
+      if (loaded && playing) {
+        if (clipStart === null) clipStart = now - frameIndex * 1000 / config.fps;
+        var index = Math.floor((now - clipStart) * config.fps / 1000 + 1e-8) % frames.length;
+        if (index !== frameIndex) showFrame(index);
       }
       if (needs) draw();
       requestAnimationFrame(tick);
@@ -3792,28 +3813,58 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
       }
     });
 
-    var image = new Image();
+    function showFrame(index) {
+      frameIndex = index;
+      COUNT = frames[index].count;
+      pixels = frameData[index].pixels;
+      layerBounds = frameData[index].bounds;
+      needs = true;
+    }
+
+    function setPlaying(on) {
+      playing = on;
+      clipStart = null;
+      if (playBtn) {
+        playBtn.textContent = on ? "Pause animation" : "Play animation";
+      }
+    }
+
+    if (playBtn) playBtn.addEventListener("click", function () { setPlaying(!playing); });
+
+    function loadFrame(index) {
+      var frame = frames[index];
+      var image = new Image();
       image.onload = function () {
-        sheet.width = W * COUNT;
-        sheet.height = H;
-        sheetCtx = sheet.getContext("2d", { willReadFrequently: true });
-        sheetCtx.imageSmoothingEnabled = false;
-        sheetCtx.drawImage(image, 0, 0);
         try {
+          COUNT = frame.count;
+          if (image.width !== W * COUNT || image.height !== H) throw new Error("Invalid slice strip");
+          sheet.width = image.width;
+          sheet.height = image.height;
+          sheetCtx = sheet.getContext("2d", { willReadFrequently: true });
+          sheetCtx.drawImage(image, 0, 0);
           computeLayerBounds();
-          loaded = true;
+          frameData.push({ pixels: pixels, bounds: layerBounds });
         } catch (error) {
           if (loading) loading.textContent = "Could not read the frame buffer";
           return;
         }
+        if (index + 1 < frames.length) {
+          loadFrame(index + 1);
+          return;
+        }
+        sheet.width = sheet.height = 1;
+        showFrame(0);
+        loaded = true;
+        setPlaying(frames.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
         if (loading) loading.style.display = "none";
         resizeCanvas();
-        needs = true;
       };
       image.onerror = function () {
         if (loading) loading.textContent = "Could not unpack this slice strip";
       };
-      image.src = config.sheet;
+      image.src = frame.sheet;
+    }
+    loadFrame(0);
 
     resizeCanvas();
     setSpin(spin);
