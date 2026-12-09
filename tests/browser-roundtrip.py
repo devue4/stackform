@@ -226,6 +226,34 @@ def check_exported_viewer(page):
     confirm_replace(page, accept=True)
     before = snapshot(page)
     page.locator("#exportBtn").click()
+    saved = json.loads(download(page, page.locator('[data-export="json"]')))
+    runtime = page.evaluate("""async project => {
+      const {loadStackAnimation, frameAt, sliceRect} = await import('/examples/stack-animation.mjs');
+      const clip = await loadStackAnimation(project);
+      const canvas = document.createElement('canvas');
+      canvas.width = clip.width;
+      canvas.height = clip.height;
+      const ctx = canvas.getContext('2d');
+      const markers = [0, 84, 167, 250].map(time => {
+        const pose = frameAt(clip, time);
+        ctx.clearRect(0, 0, clip.width, clip.height);
+        ctx.drawImage(pose.image, ...sliceRect(clip, pose.count - 1), 0, 0, clip.width, clip.height);
+        return [pose.count, [...ctx.getImageData(3, 2, 1, 1).data],
+          ctx.getImageData(5, 2, 1, 1).data[3], ctx.getImageData(0, 0, 1, 1).data[3]];
+      });
+      const {animation, ...still} = project;
+      const single = await loadStackAnimation(still);
+      let rejected = false;
+      try { await loadStackAnimation({...still, count: 1}); }
+      catch { rejected = true; }
+      return { markers, stillCount: frameAt(single, 12345).count, rejected };
+    }""", saved)
+    assert runtime == {"markers": [[2, [255, 0, 0, 255], 128, 0],
+                                   [3, [0, 255, 0, 255], 128, 0],
+                                   [1, [0, 0, 255, 255], 128, 0],
+                                   [2, [255, 0, 0, 255], 128, 0]],
+                       "stillCount": 3, "rejected": True}
+    page.locator("#exportBtn").click()
     exported = download(page, page.locator('[data-export="viewer"]'))
     assert snapshot(page) == before
     expect(page.get_by_role("button", name="Edit frame 2")).to_have_attribute("aria-pressed", "true")
