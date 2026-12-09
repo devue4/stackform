@@ -834,6 +834,14 @@ button:disabled {
 }
 
 .timeline-tools { flex-wrap: wrap; }
+.draft-recovery:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 6px;
+  color: var(--ink);
+}
 .timeline-hint { margin: 5px 0 0; color: var(--ink-2); font: inherit; line-height: 1.4; }
 .timeline-title { margin-right: 3px; color: var(--ink-2); }
 .timeline-frames { margin-top: 5px; justify-content: space-between; }
