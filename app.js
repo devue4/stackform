@@ -97,6 +97,8 @@
     projectName: byId("projectName"),
     saveState: byId("saveState"),
     saveStateText: byId("saveStateText"),
+    draftRecovery: byId("draftRecovery"),
+    downloadDraft: byId("downloadDraft"),
     undoBtn: byId("undoBtn"),
     redoBtn: byId("redoBtn"),
     newBtn: byId("newBtn"),
@@ -1797,10 +1799,12 @@
     try {
       const data = serializeProject();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      if (dom.draftRecovery) dom.draftRecovery.hidden = true;
       setSaveState("saved", "Saved " + humanTime());
     } catch (error) {
       console.error("Stackform autosave failed", error);
       setSaveState("error", "Local save unavailable");
+      if (dom.draftRecovery) dom.draftRecovery.hidden = false;
       toast("Could not save locally. Download the project to keep it.", "error", 5000);
     }
   }
@@ -3932,6 +3936,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     dom.newBtn.addEventListener("click", openNewDialog);
     dom.importBtn.addEventListener("click", openFilePicker);
     dom.saveBtn.addEventListener("click", saveProjectFile);
+    dom.downloadDraft?.addEventListener("click", saveProjectFile);
     dom.helpBtn.addEventListener("click", () => openDialog(dom.helpDialog));
     dom.railHelpBtn.addEventListener("click", () => openDialog(dom.helpDialog));
 
