@@ -58,7 +58,7 @@ The renderer follows the sprite-stacking rules used by the bundled skill:
 1. Draw the first pose. Click **Duplicate** in the **Timeline** to copy it, or **+ Frame** to create an empty pose with the same slice dimensions.
 2. Pick a numbered frame and edit its slices. Each frame keeps its own recent undo history while the project is open.
 3. Set **FPS** (1–24) and click **Play** to loop on the stage. **Stop** returns to the selected edit frame. A project can contain up to eight frames.
-4. Use **Save** to keep every frame and the playback settings in the project JSON. **Slice strip PNG** and **Interactive viewer** still export the selected frame only.
+4. Use **Save** to keep every frame and the playback settings in the project JSON. **Slice strip PNG** exports the selected frame only. **Interactive viewer** exports all frames and their playback speed, while keeping the stack orbitable.
 
 ## Controls
 
@@ -115,7 +115,7 @@ A JSON object containing the project dimensions, the horizontal slice strip as a
 
 ### Viewer HTML
 
-A single, dependency-free HTML file with the stack embedded. It includes orbit controls, spin, zoom and reset, and can be opened from disk or hosted anywhere.
+A single, dependency-free HTML file with the stack embedded. It includes orbit controls, spin, zoom and reset, and can be opened from disk or hosted anywhere. For animated projects it loops from the first frame at the saved FPS, with a separate play/pause button. Playback starts paused if the browser requests reduced motion.
 
 ## Tests
 
