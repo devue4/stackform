@@ -90,6 +90,7 @@
     frameFps: byId("frameFps"),
     frameList: byId("frameList"),
     framePosition: byId("framePosition"),
+    frameHint: byId("frameHint"),
     projectName: byId("projectName"),
     saveState: byId("saveState"),
     saveStateText: byId("saveStateText"),
@@ -895,6 +896,7 @@
   function updateTimeline() {
     const { frames, selected, fps, previewIndex } = state.animation;
     dom.framePlay.disabled = frames.length < 2;
+    dom.frameHint.hidden = frames.length > 1;
     dom.framePlay.textContent = previewIndex === null ? "Play" : "Stop";
     dom.framePlay.setAttribute("aria-pressed", String(previewIndex !== null));
     dom.frameAdd.disabled = frames.length >= MAX_FRAMES;

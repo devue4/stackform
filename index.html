@@ -375,6 +375,7 @@
         <button id="frameLater" type="button" aria-label="Move current frame later" disabled>Later →</button>
         <button id="frameDelete" type="button" aria-label="Delete current frame" disabled>Delete</button>
       </div>
+      <p class="timeline-hint" id="frameHint">Duplicate the current pose, edit the copy, then press Play.</p>
       <div class="timeline-frames">
         <div id="frameList" class="frame-list" role="group" aria-label="Animation frames"></div>
         <span id="framePosition" class="timeline-position">Editing 1 / 1</span>
@@ -682,7 +683,8 @@
         <div class="help-step"><span>01</span><div><strong>Paint a slice</strong><p>Select a layer from the stack. Draw its top-down cross-section in the slice painter. Higher slices sit above lower ones.</p></div></div>
         <div class="help-step"><span>02</span><div><strong>Stack upward</strong><p>Use thin changes between slices for smooth curvature. Use color bands at the edges to fake lit sides.</p></div></div>
         <div class="help-step"><span>03</span><div><strong>Orbit the stage</strong><p>Drag to turn the object, drag vertically to pitch the camera, and scroll to zoom. Hit <kbd>F</kbd> to reset.</p></div></div>
-        <div class="help-step"><span>04</span><div><strong>Ship the strip</strong><p>Export a horizontal sprite strip for your engine, or a standalone HTML viewer to share the object.</p></div></div>
+        <div class="help-step"><span>04</span><div><strong>Make it move</strong><p>In the Timeline, choose Duplicate, change the copied pose, then press Play. Use Earlier or Later to change the order and FPS to set the playback speed.</p></div></div>
+        <div class="help-step"><span>05</span><div><strong>Save or share</strong><p>Save an editable project with every frame. Slice strip PNG exports just the selected pose; Interactive viewer exports an offline HTML file that plays the entire animation.</p></div></div>
       </div>
       <div class="shortcut-panel">
         <span class="micro-label">Keyboard map</span>

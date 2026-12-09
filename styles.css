@@ -834,6 +834,7 @@ button:disabled {
 }
 
 .timeline-tools { flex-wrap: wrap; }
+.timeline-hint { margin: 5px 0 0; color: var(--ink-2); font: inherit; line-height: 1.4; }
 .timeline-title { margin-right: 3px; color: var(--ink-2); }
 .timeline-frames { margin-top: 5px; justify-content: space-between; }
 .frame-list { min-width: 0; overflow-x: auto; padding: 2px; }
