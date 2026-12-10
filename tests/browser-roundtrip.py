@@ -360,6 +360,7 @@ def check_exported_viewer(page):
             viewer.goto(path.as_uri())
             expect(viewer.locator("#loading")).to_be_hidden()
             expect(viewer.locator("#playBtn")).to_have_text("Play animation")
+            expect(viewer.locator("#spinBtn")).to_have_attribute("aria-pressed", "false")
             viewer.evaluate(CAPTURE_STACK, "#viewer")
             draw = """t => {
               renderAt(t);
@@ -387,9 +388,35 @@ def check_exported_viewer(page):
                 compare_viewer(at, pose)
             viewer.locator("#playBtn").click()
             compare_viewer(3000, 1)
+
+            viewer.emulate_media(reduced_motion="no-preference")
+            viewer.locator("#spinBtn").click()
+            viewer.locator("#playBtn").click()
+            expect(viewer.locator("#spinBtn")).to_have_attribute("aria-pressed", "true")
+            expect(viewer.locator("#playBtn")).to_have_text("Pause animation")
+            viewer.emulate_media(reduced_motion="reduce")
+            expect(viewer.locator("#spinBtn")).to_have_attribute("aria-pressed", "false")
+            expect(viewer.locator("#playBtn")).to_have_text("Play animation")
+            viewer.locator("#playBtn").click()
+            expect(viewer.locator("#playBtn")).to_have_text("Pause animation")
             assert not errors, errors
         finally:
             viewer.close()
+
+    spin = page.locator("#spinToggle")
+    play = page.locator("#framePlay")
+    page.emulate_media(reduced_motion="no-preference")
+    spin.click()
+    play.click()
+    expect(spin).to_have_attribute("aria-pressed", "true")
+    expect(play).to_have_text("Stop")
+    page.emulate_media(reduced_motion="reduce")
+    expect(spin).to_have_attribute("aria-pressed", "false")
+    expect(play).to_have_text("Play")
+    assert snapshot(page) == before
+    play.click()
+    expect(play).to_have_text("Stop")
+    play.click()
 
 
 def check_quota_recovery(page):

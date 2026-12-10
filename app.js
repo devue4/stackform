@@ -39,7 +39,7 @@
   const HISTORY_LIMIT = 36;
   const HISTORY_BYTES = 64 * 1024 * 1024;
 
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const PALETTE_FAMILIES = [
     ["#FFF7E4", "#B9AF9D", "#6A5A4A", "#16191D"],
@@ -246,7 +246,7 @@
       pitch: 0.75,
       spread: 1,
       zoom: 1,
-      autoSpin: !reducedMotion,
+      autoSpin: !motionPreference.matches,
       outline: true,
       floor: true,
     },
@@ -3465,7 +3465,8 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     var zoom = 1;
     var startYaw = yaw;
     var startPitch = pitch;
-    var spin = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var spin = !motionPreference.matches;
     var loaded = false;
     var dragging = false;
     var drag = null;
@@ -3885,6 +3886,15 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
 
     if (playBtn) playBtn.addEventListener("click", function () { setPlaying(!playing); });
 
+    // Pause on a change to reduced motion, but leave playback opt-in.
+    function onMotionChange(event) {
+      if (!event.matches) return;
+      setSpin(false);
+      setPlaying(false);
+    }
+    if (motionPreference.addEventListener) motionPreference.addEventListener("change", onMotionChange);
+    else if (motionPreference.addListener) motionPreference.addListener(onMotionChange);
+
     function loadFrame(index) {
       var frame = frames[index];
       var image = new Image();
@@ -3909,7 +3919,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
         sheet.width = sheet.height = 1;
         showFrame(0);
         loaded = true;
-        setPlaying(frames.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        setPlaying(frames.length > 1 && !motionPreference.matches);
         if (loading) loading.style.display = "none";
         resizeCanvas();
       };
@@ -4057,6 +4067,14 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
       state.view.autoSpin = !state.view.autoSpin;
       updateViewControls();
     });
+    const onMotionChange = (event) => {
+      if (!event.matches) return;
+      state.view.autoSpin = false;
+      stopAnimation();
+      updateViewControls();
+    };
+    if (motionPreference.addEventListener) motionPreference.addEventListener("change", onMotionChange);
+    else if (motionPreference.addListener) motionPreference.addListener(onMotionChange);
     dom.floorToggle.addEventListener("click", () => {
       state.view.floor = !state.view.floor;
       updateViewControls();
