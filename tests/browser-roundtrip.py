@@ -494,6 +494,40 @@ def check_sample_animation(page):
         preview.close()
 
 
+def check_ss(page):
+    # Editor export derives geometry from the current project, not an external hint.
+    project = snapshot(page)
+    view = page.evaluate("Stackform.getState().view")
+    page.locator("#exportBtn").click()
+    native = download(page, page.locator('[data-export="ss"]'))
+    header = struct.unpack_from("<4sHHIIIf4f", native)
+    assert header[:3] == (b"SSFT", 1, 1)
+    assert header[3:5] == (project["width"], project["height"])
+    assert abs(header[6] - view["spread"]) < 1e-6
+    assert header[7:] == (project["width"] / 2, project["height"] / 2, 0, 1)
+
+    # Independently authored wire fixture: three differently sized poses with
+    # opaque, empty-with-hidden-RGB, and partially transparent pixels.
+    texture = bytes((i * 73 + 11) & 255 for i in range(3 * 2 * 6 * 4))
+    texture = bytes([31, 62, 93, 0, 17, 34, 51, 128, 255, 0, 88, 255]) + texture[12:]
+    wire = (struct.pack("<4sHHIIIf4fI", b"SSFT", 1, 1, 3, 2, 6, 3.25, 1.5, -0.25, 2, 16, 2)
+            + struct.pack("<4sIII4sIII", b"FRMS", 76, 20, 20, b"TEXS", 96, 8 + len(texture), len(texture))
+            + struct.pack("<IHHIIIHHI", 3, 11, 1, 2, 1, 3, 1, 0, 0) + texture)
+    input_file(page, "broken.ss", "application/octet-stream", wire[:-1])
+    expect(page.get_by_text("Could not import that SS asset.", exact=True)).to_be_visible()
+    assert snapshot(page) == project
+    input_file(page, "robot.ss", "application/octet-stream", wire)
+    confirm_replace(page, accept=False)
+    assert snapshot(page) == project
+    input_file(page, "robot.ss", "application/octet-stream", wire)
+    confirm_replace(page, accept=True)
+    expect(page.locator("#frameFps")).to_have_value("11")
+    expect(page.get_by_role("button", name="Edit frame 2")).to_have_attribute("aria-pressed", "true")
+    assert snapshot(page) == {"width": 3, "height": 2, "layers": [list(texture[48:72])]}
+    page.locator("#exportBtn").click()
+    assert download(page, page.locator('[data-export="ss"]')) == wire
+
+
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)
     try:
@@ -557,6 +591,7 @@ def check_context(browser, url, label, options):
         check_exported_viewer(page)
         check_quota_recovery(page)
         check_sample_animation(page)
+        check_ss(page)
         assert not errors, errors
         print(f"PASS {label}: PNG, JSON, draft restore, animation editing/playback, and keyboard save", flush=True)
     finally:

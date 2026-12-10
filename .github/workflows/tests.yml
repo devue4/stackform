@@ -24,7 +24,10 @@ jobs:
           persist-credentials: false
 
       - name: Run Node tests
-        run: node --test tests/project-replacement.test.cjs
+        run: node --test tests/*.test.cjs
+
+      - name: Run Rust SDK tests
+        run: cargo test --offline --locked --manifest-path sdk/rust/Cargo.toml
 
       - name: Install test-only Chromium tooling
         run: |

@@ -1115,6 +1115,7 @@
     if (!layers.length) layers = [makeEmptyLayer(width, height)];
 
     state.project = {
+      ...(project.ss ? { ss: project.ss } : {}),
       name: String(project.name || "Untitled Object").slice(0, 42),
       width,
       height,
@@ -1774,6 +1775,7 @@
     return {
       format: FORMAT,
       ...(animation ? { animation } : {}),
+      ...(project.ss ? { ss: project.ss } : {}),
       version: VERSION,
       name: projectNameSafe(project),
       width: project.width,
@@ -2507,6 +2509,7 @@
         closeMenus();
         if (kind === "png") exportSliceStrip();
         else if (kind === "viewer") exportViewer();
+        else if (kind === "ss") exportSs();
         else if (kind === "json") saveProjectFile();
       });
     });
@@ -2968,6 +2971,10 @@
   async function handlePickedFile(file) {
     if (!file) return;
     const name = file.name.toLowerCase();
+    if (name.endsWith(".ss")) {
+      await importSs(file);
+      return;
+    }
     if (name.endsWith(".json") || name.endsWith(".stack")) {
       await importProjectFile(file);
       return;
@@ -2976,7 +2983,7 @@
       await beginPngImport(file);
       return;
     }
-    toast("Choose a PNG slice strip or a .stack JSON file.", "error", 3600);
+    toast("Choose a PNG slice strip, a .stack JSON project, or an SS asset.", "error", 3600);
   }
 
   function guessSliceCount(width, height) {
@@ -3205,6 +3212,64 @@
     return layers;
   }
 
+  function validSsMetadata(value) {
+    const positiveF32 = n => typeof n === "number" && Number.isFinite(Math.fround(n)) && Math.fround(n) > 0;
+    if (!value || !positiveF32(value.layerSpacing) || !positiveF32(value.pixelsPerUnit) ||
+        !Array.isArray(value.pivot) || value.pivot.length !== 3 ||
+        !value.pivot.every(n => typeof n === "number" && Number.isFinite(Math.fround(n)))) return null;
+    return { layerSpacing: value.layerSpacing, pivot: value.pivot.slice(), pixelsPerUnit: value.pixelsPerUnit };
+  }
+
+  async function importSs(file) {
+    const ss = window.StackformSS;
+    if (file.size > ss.MAX_FILE_BYTES) {
+      toast("That SS asset is too large.", "error");
+      return;
+    }
+    try {
+      const asset = ss.decode(await file.arrayBuffer());
+      if (!(await confirmProjectReplacement("Import this SS asset?", "Import asset"))) return;
+      const { frameCounts, fps, selected, layerWidth, layerHeight, layerSpacing, pivot, pixelsPerUnit } = asset;
+      const poses = frameCounts.map((count, frame) => ({
+        layers: Array.from({ length: count }, (_, z) => new Uint8ClampedArray(asset.layer(frame, z))),
+        activeLayer: 0,
+      }));
+      const active = poses[selected];
+      poses[selected] = null;
+      setProject({
+        name: file.name.slice(0, -3) || "Imported asset", width: layerWidth, height: layerHeight,
+        layers: active.layers, ss: { layerSpacing, pivot, pixelsPerUnit },
+      }, {
+        activeLayer: 0, animation: { frames: poses, selected, fps },
+        view: { spread: clamp(layerSpacing, 0.3, 2.2) }, pristine: false,
+      });
+      toast("SS asset imported · " + frameCounts.length + " frame(s)");
+    } catch (error) {
+      console.error(error);
+      toast("Could not import that SS asset.", "error", 4200);
+    }
+  }
+
+  function exportSs() {
+    const project = state.project;
+    if (!project) return;
+    try {
+      const { frames, selected, fps } = state.animation;
+      const meta = project.ss || {
+        layerSpacing: state.view.spread, pivot: [project.width / 2, project.height / 2, 0], pixelsPerUnit: 1,
+      };
+      const bytes = window.StackformSS.encode({
+        ...meta, layerWidth: project.width, layerHeight: project.height,
+        frames: frames.map(frame => (frame || project).layers), selected, fps,
+      });
+      downloadBlob(new Blob([bytes], { type: "application/octet-stream" }), fileBase() + ".ss");
+      toast("SS asset exported · " + frames.length + " frame(s)");
+    } catch (error) {
+      console.error(error);
+      toast("Could not export the SS asset.", "error", 4200);
+    }
+  }
+
   async function projectFromStoredData(data) {
     if (!data || typeof data !== "object") throw new Error("This is not a Stackform project");
     if (!data.sheet || typeof data.sheet !== "string") throw new Error("Project has no slice strip");
@@ -3244,6 +3309,7 @@
     return {
       animation,
       project: {
+        ss: validSsMetadata(data.ss),
         name: String(data.name || "Imported Object").slice(0, 42),
         width,
         height,
