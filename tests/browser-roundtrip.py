@@ -461,6 +461,9 @@ def check_sample_animation(page):
     confirm_replace(page, accept=True)
     expect(page.get_by_role("button", name="Edit frame 6")).to_be_visible()
     expect(page.locator("#frameFps")).to_have_value("6")
+    page.locator("#exportBtn").click()
+    exported_ss = download(page, page.locator('[data-export="ss"]'))
+    assert exported_ss == (ROOT / "examples" / "signal-beacon.ss").read_bytes()
     first = snapshot(page)
     page.get_by_role("button", name="Edit frame 4").click()
     assert snapshot(page)["layers"] != first["layers"]

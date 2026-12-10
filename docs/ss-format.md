@@ -78,6 +78,10 @@ blending and rendering API are left to the engine.
 
 ## SDKs
 
+Download [Signal Beacon (.ss)](../examples/signal-beacon.ss) to test a
+24 × 24 animated asset: 6 poses, 20 bottom-to-top layers per pose, 6 FPS.
+It is a direct export of the editable Signal Beacon project.
+
 JavaScript: include sdk/ss.js for the browser global StackformSS, or use Node:
 
     const ss = require("./sdk/ss.js");
