@@ -379,6 +379,22 @@ def check_sample_animation(page):
     expect(page.locator("#framePlay")).to_have_text("Stop")
     page.locator("#framePlay").click()
 
+    preview = page.context.new_page()
+    try:
+        preview.add_init_script("window.requestAnimationFrame = cb => { window.renderAt = cb; };")
+        preview.goto(page.url.rsplit("/", 1)[0] + "/examples/signal-beacon.html")
+        expect(preview.locator("h1")).to_have_text("Signal Beacon")
+        expect(preview.locator("#loading")).to_be_hidden()
+        render = "t => { renderAt(t); return document.querySelector('#viewer').toDataURL(); }"
+        still = preview.evaluate(render, 1000)
+        expect(preview.locator("#playBtn")).to_have_text("Play animation")
+        preview.locator("#playBtn").click()
+        assert preview.evaluate(render, 1000) == still
+        assert preview.evaluate(render, 1500) != still
+        assert preview.evaluate(render, 2000) == still
+    finally:
+        preview.close()
+
 
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)

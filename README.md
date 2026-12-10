@@ -2,7 +2,7 @@
 
 Make 3D-looking pixel art from flat slices. Paint a cross-section, orbit the result in your browser, then export a transparent sprite strip for your game or a standalone HTML viewer to share.
 
-**[Open the live editor](https://devue4.github.io/stackform/)** · [Try the animated sample](#try-an-animation) · [Download the sample PNG](https://devue4.github.io/stackform/examples/lumen-cap.png) · [Import into Unity 6](docs/unity-quickstart.md)
+**[Open the live editor](https://devue4.github.io/stackform/)** · [Play the animation demo](https://devue4.github.io/stackform/examples/signal-beacon.html) · [Download the sample PNG](https://devue4.github.io/stackform/examples/lumen-cap.png) · [Import into Unity 6](docs/unity-quickstart.md)
 
 ## Try it in a minute
 
@@ -61,6 +61,8 @@ The renderer follows the sprite-stacking rules used by the bundled skill:
 4. Use **Save** to keep every frame and the playback settings in the project JSON. **Slice strip PNG** exports the selected frame only. **Interactive viewer** exports all frames and their playback speed, while keeping the stack orbitable.
 
 ### Try an animation
+
+[Open the interactive preview](https://devue4.github.io/stackform/examples/signal-beacon.html) to play and orbit Signal Beacon without opening the editor. The preview is generated with Stackform’s **Interactive viewer** export.
 
 Download [Signal Beacon (.stack.json)](examples/signal-beacon.stack.json), then open the live editor and use **Import** to select the file. On GitHub, use **Download raw file** if the link opens the file preview. Press **Play** to see a light pulse rise around the beacon. Pick a numbered frame to edit the sprite slices, or choose **Export → Interactive viewer** to share the loop as an offline HTML file.
 
