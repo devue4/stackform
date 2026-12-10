@@ -82,6 +82,15 @@ Download [Signal Beacon (.ss)](../examples/signal-beacon.ss) to test a
 24 × 24 animated asset: 6 poses, 20 bottom-to-top layers per pose, 6 FPS.
 It is a direct export of the editable Signal Beacon project.
 
+To check an exported file before loading it in an engine, run the inspector
+from the repository root with Node.js:
+
+    node examples/inspect-ss.cjs examples/signal-beacon.ss
+
+It validates the file and prints JSON metadata (dimensions, per-pose layer
+counts, timing, pivot, scale and encoding) without dumping pixels. An invalid
+file prints an error to stderr and returns a nonzero exit status.
+
 JavaScript: include sdk/ss.js for the browser global StackformSS, or use Node:
 
     const ss = require("./sdk/ss.js");

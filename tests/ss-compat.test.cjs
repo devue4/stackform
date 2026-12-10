@@ -101,3 +101,33 @@ test("JS and Rust agree on wire data and reject malformed input", () => {
     fs.rmSync(temp, {recursive: true, force: true});
   }
 });
+
+test("SS inspector reports sample metadata and fails cleanly on malformed input", () => {
+  const cli = path.join(__dirname, "../examples/inspect-ss.cjs");
+  const sample = path.join(__dirname, "../examples/signal-beacon.ss");
+  const result = spawnSync(process.execPath, [cli, sample], {encoding: "utf8"});
+  assert.equal(result.status, 0, result.stderr);
+  const metadata = JSON.parse(result.stdout);
+  assert.deepEqual([metadata.format, metadata.version, metadata.layerWidth, metadata.layerHeight],
+    ["SSFT", 1, 24, 24]);
+  assert.deepEqual(metadata.frameCounts, [20, 20, 20, 20, 20, 20]);
+  assert.deepEqual([metadata.layerCount, metadata.fps, metadata.textureEncoding, metadata.compression],
+    [120, 6, 1, 0]);
+  assert.ok(!Object.hasOwn(metadata, "texture"));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), "inspect-ss-"));
+  try {
+    const invalid = path.join(temp, "invalid.ss");
+    const bytes = ss.encode(fixture());
+    fs.writeFileSync(invalid, bytes.subarray(0, bytes.length - 1));
+    const refused = spawnSync(process.execPath, [cli, invalid], {encoding: "utf8"});
+    assert.equal(refused.status, 1);
+    assert.equal(refused.stdout, "");
+    assert.match(refused.stderr, /Could not inspect SS asset: SSFT:/);
+    fs.truncateSync(invalid, ss.MAX_FILE_BYTES + 1);
+    const oversized = spawnSync(process.execPath, [cli, invalid], {encoding: "utf8"});
+    assert.equal(oversized.status, 1);
+    assert.match(oversized.stderr, /supported size/);
+  } finally {
+    fs.rmSync(temp, {recursive: true, force: true});
+  }
+});
