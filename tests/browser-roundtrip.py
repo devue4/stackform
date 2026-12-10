@@ -536,6 +536,95 @@ def check_context(browser, url, label, options):
         context.close()
 
 
+def check_touch_cancel(browser, url, device):
+    # CDP generates native Chromium touch pointer sequences in the emulated phone.
+    with browser.new_context(reduced_motion="reduce", accept_downloads=True, **device) as context:
+        context.route("https://fonts.googleapis.com/**", lambda route: route.abort())
+        context.route("https://fonts.gstatic.com/**", lambda route: route.abort())
+        page = context.new_page()
+        page.set_default_timeout(8000)
+        page.goto(url, wait_until="domcontentloaded")
+        page.wait_for_function("window.Stackform?.project != null")
+        png, layers = fixture()
+        expect(import_png(page, "touch.png", png)).to_be_hidden()
+        page.locator("#frameDuplicate").click()
+        page.locator("#mobilePaintBtn").click()
+        expect(page.locator("#saveStateText")).to_contain_text("Saved")
+
+        canvas = page.locator("#paintCanvas")
+        undo = page.locator("#undoBtn")
+        frame = lambda number: page.get_by_role("button", name=f"Edit frame {number}")
+        expect(undo).to_be_disabled()
+        cdp = context.new_cdp_session(page)
+
+        def point(x, y, identifier=0):
+            canvas.scroll_into_view_if_needed()
+            box = canvas.bounding_box()
+            assert box
+            return {"x": box["x"] + box["width"] * (x + .5) / W,
+                    "y": box["y"] + box["height"] * (y + .5) / H, "id": identifier}
+
+        def touch(kind, *points):
+            cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": list(points)})
+
+        canvas.evaluate("""canvas => {
+          canvas.addEventListener('pointerdown', e => { window.paintPointerId = e.pointerId; }, {once: true});
+          window.paintCancels = [];
+          canvas.addEventListener('pointercancel', e => {
+            if (e.isTrusted) window.paintCancels.push(e.pointerId);
+          });
+        }""")
+        start, end = point(2, 6), point(6, 6)
+        touch("touchStart", start)
+        touch("touchMove", end)
+        painted = snapshot(page)["layers"]
+        assert painted != layers, "Touchmove did not paint"
+        status = canvas.evaluate("""canvas => {
+          canvas.dispatchEvent(new PointerEvent('pointercancel', {
+            bubbles: true, pointerType: 'touch', pointerId: window.paintPointerId + 100
+          }));
+          return document.querySelector('#saveStateText').textContent;
+        }""")
+        assert status.startswith("Saved"), "A different pointer finalized the active stroke"
+        # A second contact must not paint or replace the active stroke.
+        touch("touchStart", end, point(10, 4, 1))
+        assert_art(page, painted)
+        touch("touchCancel")
+        assert page.evaluate("window.paintCancels.includes(window.paintPointerId)")
+        expect(page.locator("#saveStateText")).to_contain_text("Unsaved changes")
+        assert_art(page, painted)
+        frame(1).click()
+        assert_art(page, layers)
+        frame(2).click()
+        assert_art(page, painted)
+        undo.click()
+        assert_art(page, layers)
+        expect(undo).to_be_disabled()
+
+        # In-progress geometry is only a preview; cancellation must not commit it.
+        page.locator('[data-tool="rect"]').first.click()
+        touch("touchStart", point(3, 5))
+        touch("touchMove", point(7, 7))
+        touch("touchCancel")
+        assert_art(page, layers)
+        expect(undo).to_be_disabled()
+
+        page.locator('[data-tool="pencil"]').first.click()
+        touch("touchStart", point(10, 7))
+        touch("touchEnd")
+        after = snapshot(page)["layers"]
+        assert after != layers
+        page.locator("#overflowBtn").click()
+        data = download(page, page.locator('[data-overflow="save"]'))
+        input_file(page, "touch-reopened.stack.json", "application/json", data)
+        confirm_replace(page, accept=True)
+        expect(frame(2)).to_have_attribute("aria-pressed", "true")
+        assert_art(page, after)
+        frame(1).click()
+        assert_art(page, layers)
+        print("PASS Pixel 7 emulation: interrupted touch strokes, one-step undo and Save/reopen", flush=True)
+
+
 def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT))) as server:
         worker = Thread(target=server.serve_forever, daemon=True)
@@ -549,6 +638,7 @@ def main():
                     url = f"http://127.0.0.1:{server.server_port}/"
                     check_context(browser, url, "desktop Chromium", {"viewport": {"width": 1440, "height": 900}})
                     check_context(browser, url, "Pixel 7 emulation", playwright.devices["Pixel 7"])
+                    check_touch_cancel(browser, url, playwright.devices["Pixel 7"])
                 finally:
                     browser.close()
         finally:

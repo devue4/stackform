@@ -2231,7 +2231,7 @@
   }
 
   function pointerDown(event) {
-    if (!state.project) return;
+    if (!state.project || state.pointer) return;
     if (event.pointerType === "mouse" && event.button !== 0 && event.button !== 2) return;
     const pixel = eventCanvasPixel(event);
     if (!pixel) return;
@@ -2374,12 +2374,17 @@
     if (changed) finalizePaintChange();
   }
 
-  function pointerCancel() {
+  function pointerCancel(event) {
     const pointer = state.pointer;
-    if (!pointer) return;
+    if (!pointer || pointer.pointerId !== event.pointerId) return;
+
+    // Brush pixels are written as the contact moves. Keep them as a single
+    // undoable stroke, but discard uncommitted shape previews.
+    state.pointer = null;
+    state.hover = null;
+    updateCoordsDisplay(null);
     if (pointer.mode === "brush" && pointer.changed) finalizePaintChange();
     else {
-      state.pointer = null;
       state.paintNeedsRender = true;
       requestPainterRender();
     }
