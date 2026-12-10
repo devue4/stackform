@@ -33,6 +33,9 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
 .zoom-control button{width:27px;padding:0;font-size:13px}
 .zoom-control span{min-width:33px;text-align:center;color:#8a96a5;font:8px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
 #loading{position:absolute;z-index:5;inset:0;display:grid;place-items:center;color:var(--dim);font:9px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
+.sample-actions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 0;pointer-events:auto}
+.sample-actions a{padding:7px 9px;border:1px solid var(--line);border-radius:5px;color:var(--ink);background:#151b23;text-decoration:none;font-size:12px;line-height:1.35}
+.sample-actions a:hover,.sample-actions a:focus-visible{border-color:var(--accent);color:var(--accent)}
 @media(max-width:640px){
  header{top:18px;left:17px;max-width:calc(100% - 34px)}
  h1{font-size:clamp(23px,8vw,38px);margin-top:11px}
@@ -55,6 +58,10 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     </div>
     <h1>Signal Beacon</h1>
     <p class="sub">24 × 24 footprint · 6 frames · 6 FPS</p>
+    <nav class="sample-actions" aria-label="Edit this sample">
+      <a href="./signal-beacon.stack.json" download>Download editable project</a>
+      <a href="../">Open editor</a>
+    </nav>
   </header>
   <div class="credit">Sprite stack viewer</div>
   <div class="hint">Drag to orbit · Scroll to zoom</div>

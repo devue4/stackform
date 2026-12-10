@@ -379,9 +379,12 @@ def check_sample_animation(page):
     expect(page.locator("#framePlay")).to_have_text("Stop")
     page.locator("#framePlay").click()
 
+    expect(page.locator("#saveStateText")).to_contain_text("Saved")
+    draft = page.evaluate("localStorage.getItem('stackform.draft.v1')")
+    assert draft
     preview = page.context.new_page()
     try:
-        preview.add_init_script("window.requestAnimationFrame = cb => { window.renderAt = cb; };")
+        preview.add_init_script("""if (location.pathname.endsWith("/signal-beacon.html")) {\n            window.requestAnimationFrame = cb => { window.renderAt = cb; };\n        }""")
         preview.goto(page.url.rsplit("/", 1)[0] + "/examples/signal-beacon.html")
         expect(preview.locator("h1")).to_have_text("Signal Beacon")
         expect(preview.locator("#loading")).to_be_hidden()
@@ -392,6 +395,12 @@ def check_sample_animation(page):
         assert preview.evaluate(render, 1000) == still
         assert preview.evaluate(render, 1500) != still
         assert preview.evaluate(render, 2000) == still
+        downloaded = download(preview, preview.get_by_role("link", name="Download editable project"))
+        assert downloaded == sample.read_bytes()
+        preview.get_by_role("link", name="Open editor").click()
+        preview.wait_for_function("window.Stackform?.project != null")
+        assert preview.url == page.url
+        assert preview.evaluate("localStorage.getItem('stackform.draft.v1')") == draft
     finally:
         preview.close()
 
