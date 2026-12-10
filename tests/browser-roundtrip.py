@@ -182,6 +182,14 @@ def check_animation(page, base_layers):
     )
     assert timeline_state()["selected"] == 1
     assert_art(page, altered)
+    frame(2).press("Enter")
+    expect(page.locator("#framePlay")).to_have_text("Play")
+    expect(frame(2)).to_have_attribute("aria-pressed", "true")
+    assert timeline_state()["previewIndex"] is None
+    assert_art(page, altered)
+
+    page.locator("#framePlay").click()
+    expect(page.locator("#framePlay")).to_have_text("Stop")
     earlier.click()
     expect(page.locator("#framePlay")).to_have_text("Play")
     assert timeline_state()["previewIndex"] is None
