@@ -32,6 +32,6 @@ This is an ordered backlog, not a release calendar. Keep the editor install-free
 
 ## Known engineering risks
 
-- Editor and exported HTML use separate renderer implementations in `app.js`. Add a parity fixture before extracting or changing either path.
+- Editor and exported HTML use separate renderer implementations in `app.js`. The browser suite compares stack pixels for an animated, rectangular fixture with unequal pose depths, transparency, and outlines at one fixed camera. Keep this check passing when changing either renderer.
 - One browser-local draft is not a substitute for a backup. Keep explicit JSON download easy to find; test quota failure and restore behavior before changing storage.
 - Layer limits and non-square strip guesses deserve regression tests. Do not silently rescale or reorder existing data.

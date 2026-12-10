@@ -250,6 +250,23 @@ def check_save_shortcut(page):
         expect(name).to_have_value(before)
 
 
+# Capture the actual stack blit before it is scaled onto a decorative stage.
+# Comparing that raster avoids font, background, floor and viewport differences.
+CAPTURE_STACK = """selector => {
+  const ctx = document.querySelector(selector).getContext('2d');
+  const drawImage = ctx.drawImage;
+  ctx.drawImage = function (source, ...args) {
+    if (source instanceof HTMLCanvasElement && args.length === 8) {
+      const {width, height} = source;
+      const rgba = source.getContext('2d').getImageData(0, 0, width, height).data;
+      window.stackRaster = {width, height, rgba: Array.from(rgba)};
+    }
+    return drawImage.call(this, source, ...args);
+  };
+  window.stopStackCapture = () => { delete ctx.drawImage; delete window.stackRaster; };
+}"""
+
+
 def check_exported_viewer(page):
     # The selected pose lives at the top level, and the three poses have unequal depths.
     clip = page.evaluate("""() => {
@@ -264,6 +281,11 @@ def check_exported_viewer(page):
           ctx.globalAlpha = 0.5;
           ctx.fillRect(z * 7 + 5, 2, 1, 1);
           ctx.globalAlpha = 1;
+          if (z > 0) {
+            ctx.fillStyle = '#ffcc00';
+            ctx.fillRect(z * 7 + 1, 3, 1, 1);
+            ctx.fillStyle = colors[i];
+          }
         }
         return { count, activeLayer: 0, sheet: c.toDataURL() };
       });
@@ -272,6 +294,27 @@ def check_exported_viewer(page):
     }""")
     input_file(page, "viewer.stack.json", "application/json", json.dumps(clip).encode())
     confirm_replace(page, accept=True)
+    pose_rasters = []
+    if page.locator("#mobilePreviewBtn").is_visible():
+        page.locator("#mobilePreviewBtn").click()
+    page.evaluate(CAPTURE_STACK, "#previewCanvas")
+    try:
+        # Keep the camera fixed across all three poses. The outline is on in the
+        # exported viewer, so enable the matching editor setting.
+        for number in (1, 2, 3):
+            page.get_by_role("button", name=f"Edit frame {number}").click()
+            page.evaluate("""() => {
+              delete window.stackRaster;
+              Stackform.setView({ yaw: -0.51, pitch: 0.81, spread: 1.4,
+                                  autoSpin: false, outline: true });
+            }""")
+            page.wait_for_function("window.stackRaster")
+            raster = page.evaluate("window.stackRaster")
+            assert 0 in raster["rgba"][3::4] and 255 in raster["rgba"][3::4], number
+            pose_rasters.append(raster)
+    finally:
+        page.evaluate("window.stopStackCapture()")
+    page.get_by_role("button", name="Edit frame 2").click()
     before = snapshot(page)
     page.locator("#exportBtn").click()
     saved = json.loads(download(page, page.locator('[data-export="json"]')))
@@ -317,6 +360,7 @@ def check_exported_viewer(page):
             viewer.goto(path.as_uri())
             expect(viewer.locator("#loading")).to_be_hidden()
             expect(viewer.locator("#playBtn")).to_have_text("Play animation")
+            viewer.evaluate(CAPTURE_STACK, "#viewer")
             draw = """t => {
               renderAt(t);
               const c = document.querySelector('#viewer');
@@ -329,14 +373,20 @@ def check_exported_viewer(page):
               }
               return found;
             }"""
-            red, green, blue = [True, False, False], [False, True, False], [False, False, True]
-            assert viewer.evaluate(draw, 1000) == red
+            def compare_viewer(at, pose):
+                primary = [ch == pose for ch in range(3)]
+                assert viewer.evaluate(draw, at) == primary, (at, pose + 1)
+                assert viewer.evaluate("window.stackRaster") == pose_rasters[pose], (
+                    f"Editor/viewer pixel mismatch for frame {pose + 1} at {at} ms"
+                )
+
+            compare_viewer(1000, 0)
             viewer.locator("#playBtn").click()
-            for at, color in [(1000, red), (1083, red), (1084, green),
-                              (1167, blue), (1250, red), (1334, green)]:
-                assert viewer.evaluate(draw, at) == color, (at, color)
+            for at, pose in [(1000, 0), (1083, 0), (1084, 1),
+                             (1167, 2), (1250, 0), (1334, 1)]:
+                compare_viewer(at, pose)
             viewer.locator("#playBtn").click()
-            assert viewer.evaluate(draw, 3000) == green
+            compare_viewer(3000, 1)
             assert not errors, errors
         finally:
             viewer.close()
