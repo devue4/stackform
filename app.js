@@ -3862,9 +3862,9 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     }
 
     canvas.addEventListener("pointerdown", function (event) {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || drag) return;
       dragging = true;
-      drag = { x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch };
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch };
       try {
         canvas.setPointerCapture(event.pointerId);
       } catch (_) {
@@ -3873,13 +3873,13 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
       canvas.classList.add("is-dragging");
     });
     canvas.addEventListener("pointermove", function (event) {
-      if (!dragging || !drag) return;
+      if (!drag || drag.id !== event.pointerId) return;
       yaw = drag.yaw + (event.clientX - drag.x) * 0.008;
       pitch = clamp(drag.pitch - (event.clientY - drag.y) * 0.004, 0.4, 0.98);
       needs = true;
     });
     function endDrag(event) {
-      if (!dragging) return;
+      if (!drag || drag.id !== event.pointerId) return;
       dragging = false;
       drag = null;
       canvas.classList.remove("is-dragging");
@@ -4076,7 +4076,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     let drag = null;
 
     canvas.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || drag) return;
       state.previewDragging = true;
       drag = {
         id: event.pointerId,

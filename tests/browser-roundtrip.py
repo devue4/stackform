@@ -267,6 +267,28 @@ CAPTURE_STACK = """selector => {
 }"""
 
 
+def check_orbit_pointer(page, selector, read_view):
+    canvas = page.locator(selector)
+    def contact(kind, pointer, x):
+        canvas.evaluate("""(canvas, [kind, pointerId, clientX]) => {
+          canvas.dispatchEvent(new PointerEvent(kind, {
+            bubbles: true, pointerType: 'touch', pointerId, clientX, clientY: 100, button: 0
+          }));
+        }""", [kind, pointer, x])
+
+    before = read_view()
+    contact("pointerdown", 10, 100)
+    contact("pointerdown", 11, 200)
+    contact("pointermove", 11, 260)
+    assert read_view() == before, f"Unrelated pointer moved {selector}"
+    contact("pointercancel", 11, 260)
+    assert "is-dragging" in canvas.get_attribute("class").split()
+    contact("pointermove", 10, 210)
+    assert read_view() != before, f"Active pointer did not move {selector}"
+    contact("pointercancel", 10, 210)
+    assert "is-dragging" not in (canvas.get_attribute("class") or "").split()
+
+
 def check_exported_viewer(page):
     # The selected pose lives at the top level, and the three poses have unequal depths.
     clip = page.evaluate("""() => {
@@ -388,6 +410,10 @@ def check_exported_viewer(page):
                 compare_viewer(at, pose)
             viewer.locator("#playBtn").click()
             compare_viewer(3000, 1)
+            check_orbit_pointer(viewer, "#viewer", lambda: viewer.evaluate("""() => {
+              renderAt(3020);
+              return document.querySelector('#viewer').toDataURL();
+            }"""))
 
             viewer.emulate_media(reduced_motion="no-preference")
             viewer.locator("#spinBtn").click()
@@ -417,6 +443,7 @@ def check_exported_viewer(page):
     play.click()
     expect(play).to_have_text("Stop")
     play.click()
+    check_orbit_pointer(page, "#previewCanvas", lambda: page.evaluate("Stackform.getState().view.yaw"))
 
 
 def check_quota_recovery(page):
