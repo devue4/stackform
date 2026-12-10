@@ -366,6 +366,20 @@ def check_quota_recovery(page):
     assert json.loads(page.evaluate("key => localStorage.getItem(key)", key))["animation"]["fps"] == 13
 
 
+def check_sample_animation(page):
+    sample = ROOT / "examples" / "signal-beacon.stack.json"
+    page.locator("#fileInput").set_input_files(sample)
+    confirm_replace(page, accept=True)
+    expect(page.get_by_role("button", name="Edit frame 6")).to_be_visible()
+    expect(page.locator("#frameFps")).to_have_value("6")
+    first = snapshot(page)
+    page.get_by_role("button", name="Edit frame 4").click()
+    assert snapshot(page)["layers"] != first["layers"]
+    page.locator("#framePlay").click()
+    expect(page.locator("#framePlay")).to_have_text("Stop")
+    page.locator("#framePlay").click()
+
+
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)
     try:
@@ -428,6 +442,7 @@ def check_context(browser, url, label, options):
         check_save_shortcut(page)
         check_exported_viewer(page)
         check_quota_recovery(page)
+        check_sample_animation(page)
         assert not errors, errors
         print(f"PASS {label}: PNG, JSON, draft restore, animation editing/playback, and keyboard save", flush=True)
     finally:
