@@ -120,7 +120,7 @@
           </button>
         </div>
       </div>
-      <button class="icon-btn" id="importBtn" type="button" data-tip="Import PNG or project" aria-label="Import PNG slice strip or project">
+      <button class="icon-btn" id="importBtn" type="button" data-tip="Import PNG or project" aria-label="Import PNG slice strip, project, or SS asset">
         <svg class="icon"><use href="#i-import"/></svg>
       </button>
     </div>
@@ -137,7 +137,7 @@
           <svg class="icon"><use href="#i-plus"/></svg><span>New object</span>
         </button>
         <button class="menu-item slim" type="button" data-overflow="import">
-          <svg class="icon"><use href="#i-import"/></svg><span>Import PNG / project</span>
+          <svg class="icon"><use href="#i-import"/></svg><span>Import PNG / project / SS</span>
         </button>
         <button class="menu-item slim" type="button" data-overflow="save">
           <svg class="icon"><use href="#i-save"/></svg><span>Save project file</span>
@@ -179,6 +179,10 @@
             <span class="menu-icon tone-cyan"><svg class="icon"><use href="#i-code"/></svg></span>
             <span><strong>Interactive viewer</strong><small>Self-contained HTML, no deps</small></span>
             <span class="menu-meta">HTML</span>
+          </button>
+          <button class="menu-item" type="button" data-export="ss">
+            <span class="menu-icon tone-cyan"><svg class="icon"><use href="#i-save"/></svg></span>
+            <span><strong>Sprite stacking asset (.ss)</strong><small>Self-contained binary with all frames</small></span>
           </button>
           <button class="menu-item" type="button" data-export="json">
             <span class="menu-icon tone-plain"><svg class="icon"><use href="#i-file"/></svg></span>
@@ -719,14 +723,15 @@
   <div class="drop-card">
     <div class="drop-icon"><svg class="icon"><use href="#i-import"/></svg></div>
     <span class="modal-eyebrow">Drop to import</span>
-    <h2>PNG slice strip or .stack project</h2>
+    <h2>PNG slice strip, .stack project, or .ss asset</h2>
     <p>Horizontal strip, ground slice left. You can fine-tune the count after dropping.</p>
   </div>
 </div>
 
-<input type="file" id="fileInput" accept=".png,.json,.stack,image/png,application/json" hidden>
+<input type="file" id="fileInput" accept=".png,.json,.stack,.ss,image/png,application/json" hidden>
 
 <script src="core.js" defer></script>
+<script src="sdk/ss.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>

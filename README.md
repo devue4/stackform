@@ -178,6 +178,14 @@ screenshot.png
 - The generated viewer uses the same software slice rasterizer as the editor, so exported objects match the stage.
 - The three editor samples are generated at runtime. The downloadable Lumen Cap strip is a copy of one sample.
 
+## SS binary assets
+
+Use **Export → Sprite stacking asset (.ss)** for one self-contained file
+with all poses, dimensions, spacing, pivot, scale, and RGBA layers. Import
+it back into Stackform or load it with the JavaScript or Rust SDK for sprite
+stacking or voxel rendering. See the
+[SSFT v1 specification and SDK examples](docs/ss-format.md).
+
 ## License
 
 MIT © 2026 Stackform contributors. See [LICENSE](LICENSE).
