@@ -1048,6 +1048,24 @@
       const button = event.target.closest("button[data-frame]");
       if (button) selectFrame(Number(button.dataset.frame));
     });
+    dom.frameList.addEventListener("keydown", (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const button = event.target.closest("button[data-frame]");
+      if (!button || state.pointer) return;
+      const last = state.animation.frames.length - 1;
+      const index = Number(button.dataset.frame);
+      let next;
+      switch (event.key) {
+        case "ArrowLeft": next = Math.max(0, index - 1); break;
+        case "ArrowRight": next = Math.min(last, index + 1); break;
+        case "Home": next = 0; break;
+        case "End": next = last; break;
+        default: return;
+      }
+      event.preventDefault();
+      selectFrame(next);
+      dom.frameList.children[next].focus();
+    });
     dom.frameAdd.addEventListener("click", () => insertFrame(false));
     dom.frameDuplicate.addEventListener("click", () => insertFrame(true));
     dom.frameEarlier.addEventListener("click", () => moveFrame(-1));
