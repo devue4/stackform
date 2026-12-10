@@ -995,7 +995,13 @@
 
   function selectFrame(index) {
     const timeline = state.animation;
-    if (!state.project || state.pointer || !timeline.frames[index]) return;
+    if (!state.project || state.pointer) return;
+    // Selecting the active edit pose should also leave playback.
+    if (index === timeline.selected) {
+      stopAnimation();
+      return;
+    }
+    if (!timeline.frames[index]) return;
     stopAnimation();
     timeline.frames[timeline.selected] = animationFrame();
     activateFrame(index);
