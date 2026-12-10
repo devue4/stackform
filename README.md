@@ -185,6 +185,7 @@ with all poses, dimensions, spacing, pivot, scale, and RGBA layers. Import
 it back into Stackform or load it with the JavaScript or Rust SDK for sprite
 stacking or voxel rendering. See the
 [SSFT v1 specification and SDK examples](docs/ss-format.md).
+Try [Signal Beacon (.ss)](examples/signal-beacon.ss) to load a six-frame asset directly from your engine, without exporting it yourself.
 
 ## License
 

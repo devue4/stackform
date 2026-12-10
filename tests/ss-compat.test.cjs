@@ -73,6 +73,13 @@ test("JS and Rust agree on wire data and reject malformed input", () => {
       execFileSync(exe, ["rewrite", input, output]);
       assert.deepEqual(fs.readFileSync(output), Buffer.from(bytes));
     }
+    const beaconPath = path.join(__dirname, "../examples/signal-beacon.ss");
+    const beaconBytes = fs.readFileSync(beaconPath);
+    const beacon = ss.decode(beaconBytes);
+    assert.deepEqual([beacon.layerWidth, beacon.layerHeight, beacon.fps], [24, 24, 6]);
+    assert.deepEqual(beacon.frameCounts, Array(6).fill(20));
+    execFileSync(exe, ["rewrite", beaconPath, output]);
+    assert.deepEqual(fs.readFileSync(output), beaconBytes);
     execFileSync(exe, ["fixture", input]);
     const bytes = fs.readFileSync(input), asset = ss.decode(bytes);
     assert.deepEqual([asset.layerWidth, asset.layerHeight, asset.fps, asset.selected], [3, 2, 11, 1]);
