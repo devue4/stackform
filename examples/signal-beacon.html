@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090c10">
+<meta name="description" content="Signal Beacon — a sprite-stacking object made with Stackform.">
+<title>Signal Beacon — Stackform viewer</title>
+<style>
+:root{--ink:#f4f1e8;--muted:#93a0ae;--dim:#687482;--accent:#d7ff5b;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#090c10;color:var(--ink);font-family:"Space Grotesk",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.scene{position:relative;height:100dvh;overflow:hidden;isolation:isolate;background:radial-gradient(circle at 50% 38%,rgba(215,255,91,.09),transparent 44%),radial-gradient(circle at 50% 116%,rgba(255,122,92,.06),transparent 55%),#151b23}
+.scene::before{content:"";position:absolute;inset:0;z-index:0;background-image:radial-gradient(rgba(255,255,255,.14) .7px,transparent .8px);background-size:15px 15px;opacity:.45;mask-image:radial-gradient(circle at 50% 50%,#000 0%,rgba(0,0,0,.55) 48%,transparent 82%);pointer-events:none}
+.scene::after{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(circle at 50% 50%,transparent 36%,rgba(4,6,9,.32) 100%);pointer-events:none}
+#viewer{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;image-rendering:pixelated;cursor:grab;touch-action:none}
+#viewer.is-dragging{cursor:grabbing}
+header{position:absolute;z-index:3;top:27px;left:30px;max-width:calc(100% - 60px);pointer-events:none}
+.brand{display:flex;align-items:center;gap:8px;color:var(--accent);font:600 9px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase}
+.brand svg{width:22px;height:22px;display:block;filter:drop-shadow(0 2px 10px rgba(215,255,91,.17))}
+h1{margin:14px 0 5px;font-size:clamp(25px,4vw,47px);font-weight:600;letter-spacing:-.045em;line-height:1;color:var(--ink)}
+.sub{margin:0;color:var(--dim);font:9px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.credit{position:absolute;z-index:3;top:31px;right:30px;color:#5d6875;font:8px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;pointer-events:none}
+.hint{position:absolute;z-index:3;left:30px;bottom:27px;display:flex;align-items:center;gap:8px;color:#6a7684;font:8px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;pointer-events:none}
+.hint::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent);box-shadow:0 0 9px rgba(215,255,91,.5)}
+.controls{position:absolute;z-index:4;right:24px;bottom:23px;display:flex;align-items:center;gap:3px;padding:5px;border:1px solid var(--line);border-radius:9px;background:rgba(9,13,18,.7);backdrop-filter:blur(12px);box-shadow:0 18px 45px rgba(0,0,0,.28)}
+button{appearance:none;height:30px;padding:0 10px;border:1px solid transparent;border-radius:5px;background:transparent;color:#9ba7b4;font:500 8px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+button:hover{background:rgba(255,255,255,.055);color:var(--ink)}
+button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(215,255,91,.08);color:var(--accent)}
+.rule{width:1px;height:16px;margin:0 4px;background:var(--line)}
+.zoom-control{display:flex;align-items:center}
+.zoom-control button{width:27px;padding:0;font-size:13px}
+.zoom-control span{min-width:33px;text-align:center;color:#8a96a5;font:8px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+#loading{position:absolute;z-index:5;inset:0;display:grid;place-items:center;color:var(--dim);font:9px/1 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
+@media(max-width:640px){
+ header{top:18px;left:17px;max-width:calc(100% - 34px)}
+ h1{font-size:clamp(23px,8vw,38px);margin-top:11px}
+ .credit{display:none}
+ .hint{left:17px;bottom:75px;font-size:7px}
+ .controls{right:10px;left:10px;bottom:13px;justify-content:space-between}
+ button{padding:0 7px;font-size:7px}
+ .zoom-control button{width:23px}
+ .zoom-control span{min-width:26px}
+}
+</style>
+</head>
+<body>
+<main class="scene">
+  <canvas id="viewer" aria-label="Interactive three-dimensional preview of Signal Beacon. Drag to orbit and scroll to zoom."></canvas>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 29 9.2 16 15.4 3 9.2 16 3Z" fill="#d7ff5b"/><path d="M16 10.5 29 16.7 16 22.9 3 16.7 16 10.5Z" fill="#f4f1e8"/><path d="M16 18 29 24.2 16 30.4 3 24.2 16 18Z" fill="#6f7c8e"/></svg>
+      <span>Stackform</span>
+    </div>
+    <h1>Signal Beacon</h1>
+    <p class="sub">24 × 24 footprint · 6 frames · 6 FPS</p>
+  </header>
+  <div class="credit">Sprite stack viewer</div>
+  <div class="hint">Drag to orbit · Scroll to zoom</div>
+  <div class="controls">
+    <button id="playBtn" type="button">Play animation</button>
+    <button id="spinBtn" type="button" aria-pressed="true">Pause spin</button>
+    <span class="rule" aria-hidden="true"></span>
+    <div class="zoom-control">
+      <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+      <span id="zoomLabel">1×</span>
+      <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+    </div>
+    <span class="rule" aria-hidden="true"></span>
+    <button id="resetBtn" type="button">Reset</button>
+  </div>
+  <div id="loading">Unpacking stack</div>
+</main>
+<script>
+(function viewerRuntime(config) {
+    var canvas = document.getElementById("viewer");
+    var ctx = canvas.getContext("2d");
+    var out = document.createElement("canvas");
+    var outCtx = out.getContext("2d");
+    var sheet = document.createElement("canvas");
+    var sheetCtx = null;
+    var pixels = null;
+    var W = Math.max(1, config.width || 1);
+    var H = Math.max(1, config.height || 1);
+    var COUNT = Math.max(1, config.count || 1);
+    var frames = config.frames || [{ count: COUNT, sheet: config.sheet }];
+    var frameData = [];
+    var frameIndex = -1;
+    var clipStart = null;
+    var playing = false;
+    var maxCount = frames.reduce(function (max, frame) { return Math.max(max, frame.count); }, 1);
+    var playBtn = document.getElementById("playBtn");
+    var initialView = config.view || {};
+    var yaw = Number.isFinite(Number(initialView.yaw)) ? Number(initialView.yaw) : -0.68;
+    var pitch = Math.max(0.35, Math.min(1, Number(initialView.pitch) || 0.7));
+    var spacing = Math.max(0.3, Math.min(2.2, Number(initialView.spread) || 1.3));
+    var zoom = 1;
+    var startYaw = yaw;
+    var startPitch = pitch;
+    var spin = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var loaded = false;
+    var dragging = false;
+    var drag = null;
+    var needs = true;
+    var lastFrame = 0;
+    var layerBounds = [];
+    var spinBtn = document.getElementById("spinBtn");
+    var zoomLabel = document.getElementById("zoomLabel");
+    var loading = document.getElementById("loading");
+    var TAU = Math.PI * 2;
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function setSpin(on) {
+      spin = on;
+      spinBtn.textContent = on ? "Pause spin" : "Spin";
+      spinBtn.setAttribute("aria-pressed", on ? "true" : "false");
+      needs = true;
+    }
+
+    function resizeCanvas() {
+      var rect = canvas.getBoundingClientRect();
+      var nextW = Math.max(1, Math.floor(rect.width));
+      var nextH = Math.max(1, Math.floor(rect.height));
+      if (canvas.width !== nextW || canvas.height !== nextH) {
+        canvas.width = nextW;
+        canvas.height = nextH;
+      }
+      needs = true;
+    }
+
+    function computeLayerBounds() {
+      var image = sheetCtx.getImageData(0, 0, sheet.width, sheet.height);
+      pixels = image.data;
+      layerBounds = [];
+      var sheetWidth = W * COUNT;
+      for (var z = 0; z < COUNT; z++) {
+        var minX = W;
+        var maxX = -1;
+        var minY = H;
+        var maxY = -1;
+        for (var y = 0; y < H; y++) {
+          var row = y * sheetWidth + z * W;
+          for (var x = 0; x < W; x++) {
+            if (pixels[(row + x) * 4 + 3] === 0) continue;
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+        layerBounds.push(maxX < 0 ? null : { minX: minX, maxX: maxX, minY: minY, maxY: maxY });
+      }
+    }
+
+    function rasterize(artWidth, artHeight, centerX, baseY) {
+      var image = outCtx.createImageData(artWidth, artHeight);
+      var buffer = image.data;
+      var cos = Math.cos(yaw);
+      var sin = Math.sin(yaw);
+      var sourceCenterX = (W - 1) * 0.5;
+      var sourceCenterY = (H - 1) * 0.5;
+      var sheetWidth = W * COUNT;
+
+      for (var z = 0; z < COUNT; z++) {
+        var bounds = layerBounds[z];
+        if (!bounds) continue;
+        var layerY = baseY - Math.round(z * spacing);
+        var x0 = bounds.minX - sourceCenterX - 0.5;
+        var x1 = bounds.maxX - sourceCenterX + 0.5;
+        var y0 = bounds.minY - sourceCenterY - 0.5;
+        var y1 = bounds.maxY - sourceCenterY + 0.5;
+        var corners = [
+          [x0, y0],
+          [x1, y0],
+          [x0, y1],
+          [x1, y1],
+        ];
+        var minX = Infinity;
+        var maxX = -Infinity;
+        var minY = Infinity;
+        var maxY = -Infinity;
+        for (var c = 0; c < 4; c++) {
+          var lx = corners[c][0];
+          var ly = corners[c][1];
+          var screenX = centerX + lx * cos - ly * sin;
+          var screenY = layerY + (lx * sin + ly * cos) * pitch;
+          if (screenX < minX) minX = screenX;
+          if (screenX > maxX) maxX = screenX;
+          if (screenY < minY) minY = screenY;
+          if (screenY > maxY) maxY = screenY;
+        }
+        var left = Math.max(0, Math.floor(minX) - 1);
+        var right = Math.min(artWidth - 1, Math.ceil(maxX) + 1);
+        var top = Math.max(0, Math.floor(minY) - 1);
+        var bottom = Math.min(artHeight - 1, Math.ceil(maxY) + 1);
+        if (left > right || top > bottom) continue;
+
+        for (var sy = top; sy <= bottom; sy++) {
+          var v = (sy + 0.5 - layerY) / pitch;
+          var row = sy * artWidth;
+          for (var sx = left; sx <= right; sx++) {
+            var u = sx + 0.5 - centerX;
+            var localX = u * cos + v * sin;
+            var localY = -u * sin + v * cos;
+            var srcX = Math.round(localX + sourceCenterX);
+            var srcY = Math.round(localY + sourceCenterY);
+            if (srcX < bounds.minX || srcX > bounds.maxX || srcY < bounds.minY || srcY > bounds.maxY) {
+              continue;
+            }
+            var si = (srcY * sheetWidth + z * W + srcX) * 4;
+            var sa = pixels[si + 3];
+            if (sa === 0) continue;
+            var di = (row + sx) * 4;
+            if (sa === 255) {
+              buffer[di] = pixels[si];
+              buffer[di + 1] = pixels[si + 1];
+              buffer[di + 2] = pixels[si + 2];
+              buffer[di + 3] = 255;
+              continue;
+            }
+            var da = buffer[di + 3];
+            if (da === 0) {
+              buffer[di] = pixels[si];
+              buffer[di + 1] = pixels[si + 1];
+              buffer[di + 2] = pixels[si + 2];
+              buffer[di + 3] = sa;
+              continue;
+            }
+            var keep = (da * (255 - sa)) / 255;
+            var outA = sa + keep;
+            if (outA <= 0) continue;
+            buffer[di] = (pixels[si] * sa + buffer[di] * keep) / outA;
+            buffer[di + 1] = (pixels[si + 1] * sa + buffer[di + 1] * keep) / outA;
+            buffer[di + 2] = (pixels[si + 2] * sa + buffer[di + 2] * keep) / outA;
+            buffer[di + 3] = outA;
+          }
+        }
+      }
+
+      var outlined = outCtx.createImageData(artWidth, artHeight);
+      var dst = outlined.data;
+      dst.set(buffer);
+      for (var oy = 0; oy < artHeight; oy++) {
+        for (var ox = 0; ox < artWidth; ox++) {
+          var oi = (oy * artWidth + ox) * 4;
+          if (buffer[oi + 3] > 10) continue;
+          var touches = false;
+          for (var ny = -1; ny <= 1 && !touches; ny++) {
+            var yy = oy + ny;
+            if (yy < 0 || yy >= artHeight) continue;
+            for (var nx = -1; nx <= 1; nx++) {
+              var xx = ox + nx;
+              if (xx < 0 || xx >= artWidth) continue;
+              if (buffer[(yy * artWidth + xx) * 4 + 3] > 10) {
+                touches = true;
+                break;
+              }
+            }
+          }
+          if (!touches) continue;
+          dst[oi] = 8;
+          dst[oi + 1] = 11;
+          dst[oi + 2] = 15;
+          dst[oi + 3] = 255;
+        }
+      }
+      outCtx.putImageData(outlined, 0, 0);
+    }
+
+    function drawFloor(groundX, groundY, scale) {
+      var cos = Math.cos(yaw);
+      var sin = Math.sin(yaw);
+      var radiusWorld = Math.max(W, H) * 1.32 + 5;
+      var radiusPx = radiusWorld * scale;
+      var radiusY = radiusPx * Math.max(0.12, pitch);
+      if (radiusPx < 8 || radiusY < 4) return;
+
+      ctx.save();
+      ctx.translate(groundX, groundY + Math.max(1, scale));
+      ctx.scale(1, Math.max(0.12, pitch));
+      var gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radiusPx * 1.04);
+      gradient.addColorStop(0, "rgba(3, 5, 8, 0.42)");
+      gradient.addColorStop(0.58, "rgba(3, 5, 8, 0.2)");
+      gradient.addColorStop(1, "rgba(3, 5, 8, 0)");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(0, 0, radiusPx * 1.04, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(groundX, groundY);
+      ctx.scale(1, Math.max(0.12, pitch));
+      gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radiusPx);
+      gradient.addColorStop(0, "rgba(215, 255, 91, 0.055)");
+      gradient.addColorStop(0.58, "rgba(215, 255, 91, 0.018)");
+      gradient.addColorStop(1, "rgba(215, 255, 91, 0)");
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(0, 0, radiusPx, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      function project(x, y) {
+        return [
+          groundX + (x * cos - y * sin) * scale,
+          groundY + (x * sin + y * cos) * pitch * scale,
+        ];
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(groundX, groundY, radiusPx, radiusY, 0, 0, TAU);
+      ctx.clip();
+      ctx.lineWidth = 1;
+      var step = Math.max(2, Math.ceil(11 / Math.max(scale, 0.25) / 2) * 2);
+      var limit = Math.ceil(radiusWorld / step) * step;
+      ctx.beginPath();
+      for (var v = -limit; v <= limit; v += step) {
+        var a = project(v, -limit);
+        var b = project(v, limit);
+        ctx.moveTo(a[0], a[1]);
+        ctx.lineTo(b[0], b[1]);
+        var c = project(-limit, v);
+        var d = project(limit, v);
+        ctx.moveTo(c[0], c[1]);
+        ctx.lineTo(d[0], d[1]);
+      }
+      ctx.strokeStyle = "rgba(164, 188, 196, 0.075)";
+      ctx.stroke();
+      ctx.beginPath();
+      for (var vMajor = -limit; vMajor <= limit; vMajor += step * 4) {
+        var aa = project(vMajor, -limit);
+        var bb = project(vMajor, limit);
+        ctx.moveTo(aa[0], aa[1]);
+        ctx.lineTo(bb[0], bb[1]);
+        var cc = project(-limit, vMajor);
+        var dd = project(limit, vMajor);
+        ctx.moveTo(cc[0], cc[1]);
+        ctx.lineTo(dd[0], dd[1]);
+      }
+      ctx.strokeStyle = "rgba(184, 207, 212, 0.12)";
+      ctx.stroke();
+      ctx.restore();
+
+      var contactR = Math.max(W, H) * 0.35 * scale;
+      ctx.save();
+      ctx.translate(groundX, groundY + Math.max(1, scale * 0.6));
+      ctx.scale(1, Math.max(0.12, pitch));
+      var contact = ctx.createRadialGradient(0, 0, 0, 0, 0, contactR);
+      contact.addColorStop(0, "rgba(2, 4, 7, 0.3)");
+      contact.addColorStop(0.62, "rgba(2, 4, 7, 0.13)");
+      contact.addColorStop(1, "rgba(2, 4, 7, 0)");
+      ctx.fillStyle = contact;
+      ctx.beginPath();
+      ctx.arc(0, 0, contactR, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(215, 255, 91, 0.1)";
+      ctx.beginPath();
+      ctx.ellipse(groundX, groundY, radiusPx, radiusY, 0, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(201, 220, 226, 0.055)";
+      ctx.beginPath();
+      ctx.ellipse(groundX, groundY, radiusPx * 0.55, radiusY * 0.55, 0, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function draw() {
+      if (!loaded) return;
+      var cw = canvas.width;
+      var ch = canvas.height;
+      if (!cw || !ch) return;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.imageSmoothingEnabled = false;
+
+      var absCos = Math.abs(Math.cos(yaw));
+      var absSin = Math.abs(Math.sin(yaw));
+      var footprintW = W * absCos + H * absSin;
+      var footprintH = (H * absCos + W * absSin) * pitch;
+      var stackLift = (maxCount - 1) * spacing;
+      var pad = 7;
+      var artW = Math.max(24, Math.ceil(footprintW) + pad * 2);
+      var artH = Math.max(24, Math.ceil(footprintH + stackLift) + pad * 2);
+      if (out.width !== artW || out.height !== artH) {
+        out.width = artW;
+        out.height = artH;
+      }
+      var centerX = artW / 2;
+      var baseY = artH / 2 + stackLift / 2;
+      rasterize(artW, artH, centerX, baseY);
+
+      var fit = Math.min((cw - 74) / artW, (ch - 74) / artH) * zoom;
+      var scale = Math.max(1, Math.min(60, Math.floor(fit)));
+      var drawW = artW * scale;
+      var drawH = artH * scale;
+      var dx = Math.round((cw - drawW) / 2);
+      var dy = Math.round((ch - drawH) / 2);
+      drawFloor(dx + centerX * scale, dy + baseY * scale, scale);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(out, 0, 0, artW, artH, dx, dy, drawW, drawH);
+      zoomLabel.textContent = scale + "×";
+      needs = false;
+    }
+
+    function tick(now) {
+      var dt = Math.min(0.08, Math.max(0, (now - lastFrame) / 1000));
+      lastFrame = now;
+      if (spin && !dragging) {
+        yaw += dt * 0.55;
+        needs = true;
+      }
+      if (loaded && playing) {
+        if (clipStart === null) clipStart = now - frameIndex * 1000 / config.fps;
+        var index = Math.floor((now - clipStart) * config.fps / 1000 + 1e-8) % frames.length;
+        if (index !== frameIndex) showFrame(index);
+      }
+      if (needs) draw();
+      requestAnimationFrame(tick);
+    }
+
+    canvas.addEventListener("pointerdown", function (event) {
+      if (event.button !== 0) return;
+      dragging = true;
+      drag = { x: event.clientX, y: event.clientY, yaw: yaw, pitch: pitch };
+      try {
+        canvas.setPointerCapture(event.pointerId);
+      } catch (_) {
+        /* no-op */
+      }
+      canvas.classList.add("is-dragging");
+    });
+    canvas.addEventListener("pointermove", function (event) {
+      if (!dragging || !drag) return;
+      yaw = drag.yaw + (event.clientX - drag.x) * 0.008;
+      pitch = clamp(drag.pitch - (event.clientY - drag.y) * 0.004, 0.4, 0.98);
+      needs = true;
+    });
+    function endDrag(event) {
+      if (!dragging) return;
+      dragging = false;
+      drag = null;
+      canvas.classList.remove("is-dragging");
+      try {
+        canvas.releasePointerCapture(event.pointerId);
+      } catch (_) {
+        /* no-op */
+      }
+    }
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener(
+      "wheel",
+      function (event) {
+        event.preventDefault();
+        zoom = clamp(zoom * Math.exp(-event.deltaY * 0.0012), 0.5, 4);
+        needs = true;
+      },
+      { passive: false }
+    );
+
+    spinBtn.addEventListener("click", function () {
+      setSpin(!spin);
+    });
+    document.getElementById("zoomOut").addEventListener("click", function () {
+      zoom = clamp(zoom / 1.25, 0.5, 4);
+      needs = true;
+    });
+    document.getElementById("zoomIn").addEventListener("click", function () {
+      zoom = clamp(zoom * 1.25, 0.5, 4);
+      needs = true;
+    });
+    document.getElementById("resetBtn").addEventListener("click", function () {
+      yaw = startYaw;
+      pitch = startPitch;
+      zoom = 1;
+      needs = true;
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("keydown", function (event) {
+      var tag = event.target && event.target.tagName;
+      if (tag === "INPUT" || tag === "BUTTON" || tag === "TEXTAREA") return;
+      if (event.code === "Space") {
+        event.preventDefault();
+        setSpin(!spin);
+      } else if (event.key === "r" || event.key === "R") {
+        yaw = startYaw;
+        pitch = startPitch;
+        zoom = 1;
+        needs = true;
+      }
+    });
+
+    function showFrame(index) {
+      frameIndex = index;
+      COUNT = frames[index].count;
+      pixels = frameData[index].pixels;
+      layerBounds = frameData[index].bounds;
+      needs = true;
+    }
+
+    function setPlaying(on) {
+      playing = on;
+      clipStart = null;
+      if (playBtn) {
+        playBtn.textContent = on ? "Pause animation" : "Play animation";
+      }
+    }
+
+    if (playBtn) playBtn.addEventListener("click", function () { setPlaying(!playing); });
+
+    function loadFrame(index) {
+      var frame = frames[index];
+      var image = new Image();
+      image.onload = function () {
+        try {
+          COUNT = frame.count;
+          if (image.width !== W * COUNT || image.height !== H) throw new Error("Invalid slice strip");
+          sheet.width = image.width;
+          sheet.height = image.height;
+          sheetCtx = sheet.getContext("2d", { willReadFrequently: true });
+          sheetCtx.drawImage(image, 0, 0);
+          computeLayerBounds();
+          frameData.push({ pixels: pixels, bounds: layerBounds });
+        } catch (error) {
+          if (loading) loading.textContent = "Could not read the frame buffer";
+          return;
+        }
+        if (index + 1 < frames.length) {
+          loadFrame(index + 1);
+          return;
+        }
+        sheet.width = sheet.height = 1;
+        showFrame(0);
+        loaded = true;
+        setPlaying(frames.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (loading) loading.style.display = "none";
+        resizeCanvas();
+      };
+      image.onerror = function () {
+        if (loading) loading.textContent = "Could not unpack this slice strip";
+      };
+      image.src = frame.sheet;
+    }
+    loadFrame(0);
+
+    resizeCanvas();
+    setSpin(spin);
+    requestAnimationFrame(tick);
+  })({"width":24,"height":24,"count":20,"view":{"yaw":-0.65,"pitch":0.72,"spread":1.35},"fps":6,"frames":[{"count":20,"sheet":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAAYCAYAAAAiYi5VAAAE6ElEQVR4AeybMasVRxiGz8kvSIoUIUmZIhBT2IQUCSRlmpTpUgTShECEkCY2NlYqaOMPsLPUwlJBC7HwCipYWFiIWFhoY73yKHPuxzIz+82dmT177nmF1zP7zTfvzD5H9nWv+NFKv0RABERABERABGYnoACeHbk2FAEREAEREIHVar8DWH8CREAEREAERGBLBBTAWwKvbUVABERABPabgAJ4f79/3bkIiIAIiMAWCUwG8I+//zXk1OLsKf8W3njg//LiD0MQ14g5SQREQAREQAS2QSAbwJ6Q8vSkboy16KjzqXW2jv/Vk49Wvx2c2Ih5agQyY2kPCeiWRUAERGDLBJIBTHB5zvbs4P7qy2++Gzy9tqe3P3uFPQhfrq2oodBj5zQWgbkJ/HL6zGDVen/rzXjX/FufV34isAQC0QD2hhLhG27iKCEc1qY+rX+qJ1X33gPra96Ev/jz7yGlT77/tfgvJpzHKuVNvaX/v6+eDla75s95x2rJZ+zNdQt/whDZ75wxta9/rv/zgw/C02hFrbc/e9g9lzz+6dylwWrJZ9XZjg+BaAB7bq93OI79SwKe8OVHzJ77CD01IRw87Ofbx8/tZfNxa/+r/19aWe2a/xhw6/PP7f/s7oPxlk2ve/s3PWxnM4L31n//rK2odd5W9iJwtP8HPA7H1hxr/QlffrzsPRe9yNs/1bfrD3+dP/8Nt+KTekO04Vjzlrotf0svdQbb4xmfenEwWHnWJHvMBEFL8FpvxtSYM61VQzytqswSix++eTSgxHR1GW9UbSSDDYHiN+DacNzsnBj09k9s26zc6uGcOpD8U2Q+1Hedjw3fD3fU9vfe/m1PKzcvARuMduxdP9VnPe14ap3m8wSKArh3OPb2z6HgrTk375nb9Ye/zp//lnvz6R2Ovf3z9DS7EAI6xoIIuAO4dzi29G/542Tvd9X74Sz//Dex63x6h2Nv//y3o9neBL79+MQ67GHHoVb7aT3tuNZ339e7ArhlOMaA9/AveaMt6Y2df9cf/jp/7Fs9rPXic+PsmfcPzVw4Prl57X3P4Wn8o7n8cycKZ8j1eOYufn5ybeVZ4+kJ/9ZrvRnz77/MeTw8PXhaedaU9hCMqHSdtx9v5O1fZN/CDjUZwD3C8faVy5uHitf/+eN7mzVTDK3/VG+Y/+zUHbd/WMNnr4cz3mgu/z+un19ZsXcLhfNbb8YtvPEI/ox7qLd/Lnxb3E9v/xZn3LYHQUvgWlHb9rm0//EnEA3gEGDecARTSUDSj0r86S+RN1B5+/X2xvZ/fffaOqfYmpJazpu5Eq9YLx7owqdfra2oodiakhoeyHozpoZKvGK9eOQUW1NSy3kzV+IV6+UNF43nqKFxvfQaDzReRw2N66XXvOGi8TpqaFxf6jWBa7XUc+pcx4tANIC5xRDCjKfkD99Dp97+7MQeBCzi2ooaqglf66exCNQQIAytarxia60341hPTY2wtarx0loR2BcCyQAGgCdYPT14xcRaFJujxhxifFSNA5bQRfiN56hJIiACIiACIjAHgWwAcwACMCd6apXyr/UN6wla3oYR46AwP9en9hEBERABERCBQGAygEOjPkVABERABERABNoRUAC3YymnLAFNioAIiIAIWAIKYEtDYxEQAREQARGYiYACeCbQ2ma/CejuRUAERGBM4B0AAAD///lih1gAAAAGSURBVAMAbaaGXkPRJlwAAAAASUVORK5CYII="},{"count":20,"sheet":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAAYCAYAAAAiYi5VAAAE+0lEQVR4AeyaMasVRxiGz8kfSFKkCCRlikAMJE1IkRBSpoiV2FkINmIh2KmFhXYK2vgD7MRKC0sRLcRCBRUsLCwsLCzUwnrlUb57P4bZ2ZmzM3vu3n2F1zP7zTfvzD5H9nUv96uV/oiACIiACIiACExOQAE8OXJtKAIiIAIiIAKr1bIDWP8CREAEREAERGBLBBTAWwKvbUVABERABJZNQAG83O9fdy4CIiACIrBFAoMB/PeR411KNc7e51/DGw/831z+qzNxjZiTREAEREAERGAbBJIBnBNSOT19N8ZatOl83zpfx//6789Whx8f2BHz1AhkxtICCeiWRUAERGDLBHoDmODKOdurx49WP/7yR5fT63ta+7OX7UH4cu1FDVmPn9NYBKYm8N+Zc51X7f29N+O5+dc+75R+/9+90cU05Rm0194kEA3g3FAifO22NglhW9v36f37evrquffA+jFvwj8cO9H16ds/Dxb/x4TzePV5U6/pf+rty85rbv6cN1RNPqE31zX8CUPkv3PG1H7+d/y/H3wQnk4raq392cPvucQxwct93/rn0NqLms0xlpZJIBrAOShah2PoXxLwhC8/Ys65D+sZE8Lm4T8/Pn/tL6uPa/tfP31l5TU3/xBw7fNP7f/qwZNwy6rXrf2rHnamZhawBG94C1aznnBe18sgsFEAh+FYG9VYf8KXHy/nnotelNs/1Df3h7/On/6Ga/Hpe0P04TjmLXVb/p5e3xl8T874/IcnnVfOmt6eyIT3Zhxp2ahkQYunF2Y2x7iGnr5/1qEaXjEPvFFsTrXNCBQH8NhwHDpma/+h/cfO13o4951D/n1kvtTnzseH75c7qvt3a/+6p5VbLgEfjH6cu36oz3v68dA6zacJFAVw63Bs7Z9CwVtzaj5nbu4Pf50//S235tM6HFv7p+lpdo8Q0DH2EIHsAG4djjX9a/44Ofe7av1wln/6m5g7n9bh2No//e1otjWBX785sLY9/NhqYz+9px+P9V36+qwArhmOMeAt/EveaEt6Y+ef+8Nf5499q7u1VnxuXzj3+aGZCscXd25+7tk9Tf5oKv/UiewMqZ6cubNf/7b2yllT0uO9GZesTfXaL1nh6cUam2NcQwQjquEV88AbxeZmU9tjBx0M4BbheO/a1Z2HSq7/6+cPd9YMMfT+Q702//3J+9n+tobPVg9nvNFU/kdvXVx5sXcN2fm9N+Ma3niYP+MWau2fCt8a99Pav8YZ96uH/ZJVLGitZj37lYHuK00gGsAWYLnhyBYlAUk/KvGnv0S5gcrbb25vbP93D26uU4qtKamlvJkr8Yr14oEufffT2osaiq0pqeGBvDdjaqjEK9aLR0qxNSW1lDdzJV6xXt5wUThHDYX10ms8ULiOGgrrpde84aJwHTUU1pd2bQFL4HrBweYYS8skEA1gUFgIMx5SfvjuOrX2Zyf2IGAR117U0Jjw9X4ai8AYAoSh1xiv2FrvzTjWM6ZG2HqN8dpvawnamPbbfep+ygn0BjBWOcGa04NXTKxFsTlqzCHGmyoMWEIX4RfOUZNEQAREQAREYAoCyQDmAARgSvSMVZ//WF9bT9DyNowYm2x+qk/tIwIiIAIiIAJGYDCArVGfIiACIiACIiAC9QgogOuxlFOSgCZFQAREQAQ8AQWwp6GxCIiACIiACExEQAE8EWhts2wCunsREAERCAl8AgAA//8f/5WQAAAABklEQVQDACeWll7Z0WnEAAAAAElFTkSuQmCC"},{"count":20,"sheet":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAAYCAYAAAAiYi5VAAAFB0lEQVR4Aeyasc8URRjG7/wLtLAwwdLCRChsjIUWlsbETjsLExtjYWJjtKExsdAEGv4AOugghJICCkIBJEBCQUEBCQUFNNRLfpC5780yM/vONzN7t3cPycPNvvPOM7O/I/uwX773VvojAiIgAiIgAiIwOwEF8OzItaEIiIAIiIAIrFaHHcD6FyACIiACIiACWyKgAN4SeG0rAiIgAiJw2AQUwIf7/evORUAEREAEtkhgMoC//unXIacWZ0/5t/DGA/9nZ74agrhGzEkiIAIiIAIisA0C2QD2hJSnJ3VjrEXHnU+ts3X8L3x+f/XjnZMbMU+NQGYsHSAB3bII7AmBP59eGWLak9vb69tIBjDB5bnzx3durz7+7IvB02t7evuzV9iD8OXaihoKPXZOYxGYm8C3f58erFrvb70ZL82/9Xn3wS+E7r8nvlvHFOb34V739R6iAewNJcI3gDlOCIe1qU/rn+pJ1b33wPqaN+ETv/w2pPTBl98X/8eE81ilvKm39P/j+aPBamn+nHeslnzG3ly38CcMkf3OGVP79Jv6fz/4IDyNVtR6+7OH3VPj9gQI3pRrbi61RvV5CUQD2HOE3uE49i8JeMKXHzF77iP01IRw8LCfrx48sZfNx639L/x1dmW1NP8x4Nbnn9v/8c274y2bXvf2b3pYmb1DgLdbT8DSQ+87BirsBIFjBfA4HFvfSa0/4cuPl73nohd5+6f6lv7w1/nz33ArPqk3RBuONW+p2/K39FJnsD2e8b3h4mDlWZPsiUxYb8aRlqoSnlZVZonF917eH1BiurqMN6o2ksGGQHEA14bjZufEoLd/Yttm5VYP59SB5J8i87a+dD42fN/eUdu/e/u3Pa3cvARsMNqxd/1Un/W046l1ms8TKArg3uHY2z+Hgrfm3LxnbukPf50//y335tM7HHv75+lpdkcI6Bg7RMAdwL3DsaV/yx8ne7+r3g9n+ee/iaXz6R2Ovf3z345mexM49f7JddjDjkOt9tN62nGt76GvdwVwy3CMAe/hX/JGW9IbO//SH/46f+xbPar14nP1n9NvHpq5cHx47dKbnqPT+Edz+edOFM6Q6/HMnVr/sLbyrCnpsd6MS9Z6evG08qwp7SEYUek6bz/eyNu/k307dqjJAO4RjtfPn9s8VLz+Tx7c2qyZYmj9p3rD/Ee/33D7hzV89no4443m8v/58n8rK/ZuoXB+6824hTcewZ9xD/X2z4Vvi/vp7d/ijPIoJ+D97WZ+A5re8h20Yg4C0QAOAeYNRw5aEpD0oxJ/+kvkDVTefr29sf1f3Ly0zim2pqSW82auxCvWiwf6/8NP1lbUUGxNSQ0PZL0ZU0MlXrFePHKKrSmp5byZK/GK9fKGi8Zz1NC4XnqNBxqvo4bG9dJr3nDReB01NK7rui0BAjblmJtLrVF9XgLRAOYIIYQZT8kfvkdOvf3ZiT0IWMS1FTVUE77WT2MRqCFAGFrVeMXWWm/GsZ6aGmFrVeOltT4CvNkigjYm5pDPTV3bIJAMYA7jCVZPD14xsRbF5qgxhxgfV+OAJXQRfuM5apIIiIAILIkAIRvTku7hUM+aDWCgEIA50VOrlH+tb1hP0PI2jBgHhfm5PrWPCIiACIiACAQCkwEcGvUpAiIgAiIgAiLQjoACuB1LOWUJaFIEREAERMASUABbGhqLgAiIgAiIwEwEFMAzgdY2h01Ady8CIiACYwKvAQAA//9iokRzAAAABklEQVQDAGdwpl4w7KsYAAAAAElFTkSuQmCC"},{"count":20,"sheet":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAAYCAYAAAAiYi5VAAAFQElEQVR4Aeycv4seRRzG99XGUgsLQUsLwVjYiIUWgo0gluksBBuxEOy0SWOnoI1/gN2VUbARLLQIFiaQBFKkSJEiRYqkCaQJGz455t4vk5nZ79zO7L17+wSee2e/P5757rPHPpk7uBcG/ZMCUkAKSAEpIAUWV0AGvLjk2lAKSAEpIAWkwDBs24D1HSAFpIAUkAJS4IwUkAGfkfDaVgpIASkgBbatgAx4u89fdy4FpIAUcCnwx+Oj0cLVpKJJBSYN+MPPvxpLmNzBUZDjd7S6SuC/9/MHYwDXwNWsIikgBaTARhUIpvvpSxd3FiG+UVma3XbRgD0m5anJTUsvOG0+12fj8B+9e2O4ePXCCcgTw5BZCxtUQLcsBaRAUQFMNphuXBji1MQ5XfsVyBowxuWhuXP1/+GNt98bPbW2pjc/e4U9MF+uLYiBUGNzWkuBpRX45PtLo0Xr/S0367Xxt55XfGUFMFZMtlw1DNRQO1WnfFqBpAF7TQnzDbSnMeHQm/u0/LmaXNx7D/TPOQm//uXXYw6vvP9Z9X9MmMcix028Jf+392+PFmvjZ94YLfWJubluwY8ZAvvMWRN766P53z/wADgNBmK9+dnD7qn1OhTAUDFW77TU0uOtV91egaQB79P5VW9zjPlrDB7z5UfM+emfz8wx4efZhuHRzbupcLNYa/6j734ZLNbGHwvbev6l+e9cuRZv2fS6N3/TYUUmBc6pAqcy4NgcW2szlx/z5cfL3rmoBd76qbq1v/w1f/kJt9Ind0K05jjnlHpW/Fa93Ay2xrN+Mv41Wnh6sjWJhOVmnSiZFYLTYhZZpvn6wxsjyKRdYU6ynGhTxXCDVI4eelM5xfIKVBvwXHPMj3Kc6c1/vEu/r61ezrkJxZ9T5ji+dn2s+R7fUduvvfnbTis2rwLWGO3a2z9VZznteqpP+bICVQbc2xx785ek4NRcyntya3/5a/7yU+6tT29z7M1fVk/ZA1FAYxyQAm4D7m2OLflb/jjZ+6x6v5zFX34Sa9entzn25i8/HWV7K/DOyxd2YQ+7DrG5n5bTrufybr3fZcAtzTEleA/+mhNtTW1q/rW//DV/6qnuY730+fOHS89emiVzvPX35Wc1+2n8q6X4SxOFGUo1ntyLu493Fp6emhrLzbqm11MLp4Wnp7YGYwS1fba+9LtcuIGtD2t+/0tvuD7YzwMbbNKAe5jjP7/9evJS8fLfvfnfSc+UhpZ/qjbkX/vmXzd/6OGz18sZbrAU/xe//zhYsHcLhPktN+sW3HAEftY90Ju/ZL4t7qc3f4sZxSEFtqpA0oCDgXnNEfFqDJJ6UMNPfQ28hsrp11ub2v/Blcu7ElI9NbESN7karlQtHOCnV9/cWRADqZ6aGBzAcrMmBmq4UrVwlJDqqYmVuMnVcKVqOeGCOEcMxPHaazhA3EcMxPHaa064IO4jBuK4rg9fAU6ynGi9k1JLj7dedXsFkgZMOpgw6yn4zXfP1JufndgDgwVcWxADc8zX8mktBeYogBlazOFK9Vpu1qmaOTHM1mIOl3rPXgEMFWOdmoQaaqfqlE8rkDVgyj3G6qmBKwV6QSpHjBxgfVrEBovpAvjiHDFBCkgBKSAF9n9mEpON9SAGZL6xMnXXRQOGCgMsgZq5yPHP5Q39GC2nYcA6IOSX+tQ+UkAKSIE1KYDBAszWghhY070c4qyTBnyIQ2smKSAFpIAUWE4BzNZiuZ3P904y4PP9fA/o7jSKFJACUkAKWAVkwFYNraWAFJACUkAKLKSADHghobXNthXQ3UsBKSAFYgWeAgAA//9bvJsVAAAABklEQVQDAGpdxl6X7s3RAAAAAElFTkSuQmCC"},{"count":20,"sheet":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAAYCAYAAAAiYi5VAAAFB0lEQVR4Aeyasc8URRjG7/wLtLAwwdLCRChsjIUWlsbETjsLExtjYWJjtKExsdAEGv4AOugghJICCkIBJEBCQUEBCQUFNNRLfpC5780yM/vONzN7t3cPycPNvvPOM7O/I/uwX773VvojAiIgAiIgAiIwOwEF8OzItaEIiIAIiIAIrFaHHcD6FyACIiACIiACWyKgAN4SeG0rAiIgAiJw2AQUwIf7/evORUAEREAEtkhgMoC//unXIacWZ0/5t/DGA/9nZ74agrhGzEkiIAIiIAIisA0C2QD2hJSnJ3VjrEXHnU+ts3X8L3x+f/XjnZMbMU+NQGYsHSAB3bII7AmBP59eGWLak9vb69tIBjDB5bnzx3durz7+7IvB02t7evuzV9iD8OXaihoKPXZOYxGYm8C3f58erFrvb70ZL82/9Xn3wS+E7r8nvlvHFOb34V739R6iAewNJcI3gDlOCIe1qU/rn+pJ1b33wPqaN+ETv/w2pPTBl98X/8eE81ilvKm39P/j+aPBamn+nHeslnzG3ly38CcMkf3OGVP79Jv6fz/4IDyNVtR6+7OH3VPj9gQI3pRrbi61RvV5CUQD2HOE3uE49i8JeMKXHzF77iP01IRw8LCfrx48sZfNx639L/x1dmW1NP8x4Nbnn9v/8c274y2bXvf2b3pYmb1DgLdbT8DSQ+87BirsBIFjBfA4HFvfSa0/4cuPl73nohd5+6f6lv7w1/nz33ArPqk3RBuONW+p2/K39FJnsD2e8b3h4mDlWZPsiUxYb8aRlqoSnlZVZonF917eH1BiurqMN6o2ksGGQHEA14bjZufEoLd/Yttm5VYP59SB5J8i87a+dD42fN/eUdu/e/u3Pa3cvARsMNqxd/1Un/W046l1ms8TKArg3uHY2z+Hgrfm3LxnbukPf50//y335tM7HHv75+lpdkcI6Bg7RMAdwL3DsaV/yx8ne7+r3g9n+ee/iaXz6R2Ovf3z345mexM49f7JddjDjkOt9tN62nGt76GvdwVwy3CMAe/hX/JGW9IbO//SH/46f+xbPar14nP1n9NvHpq5cHx47dKbnqPT+Edz+edOFM6Q6/HMnVr/sLbyrCnpsd6MS9Z6evG08qwp7SEYUek6bz/eyNu/k307dqjJAO4RjtfPn9s8VLz+Tx7c2qyZYmj9p3rD/Ee/33D7hzV89no4443m8v/58n8rK/ZuoXB+6824hTcewZ9xD/X2z4Vvi/vp7d/ijPIoJ+D97WZ+A5re8h20Yg4C0QAOAeYNRw5aEpD0oxJ/+kvkDVTefr29sf1f3Ly0zim2pqSW82auxCvWiwf6/8NP1lbUUGxNSQ0PZL0ZU0MlXrFePHKKrSmp5byZK/GK9fKGi8Zz1NC4XnqNBxqvo4bG9dJr3nDReB01NK7rui0BAjblmJtLrVF9XgLRAOYIIYQZT8kfvkdOvf3ZiT0IWMS1FTVUE77WT2MRqCFAGFrVeMXWWm/GsZ6aGmFrVeOltT4CvNkigjYm5pDPTV3bIJAMYA7jCVZPD14xsRbF5qgxhxgfV+OAJXQRfuM5apIIiIAILIkAIRvTku7hUM+aDWCgEIA50VOrlH+tb1hP0PI2jBgHhfm5PrWPCIiACIiACAQCkwEcGvUpAiIgAiIgAiLQjoACuB1LOWUJaFIEREAERMASUABbGhqLgAiIgAiIwEwEFMAzgdY2h01Ady8CIiACYwKvAQAA//9iokRzAAAABklEQVQDAGdwpl4w7KsYAAAAAElFTkSuQmCC"},{"count":20,"sheet":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAAYCAYAAAAiYi5VAAAE+0lEQVR4AeyaMasVRxiGz8kfSFKkCCRlikAMJE1IkRBSpoiV2FkINmIh2KmFhXYK2vgD7MRKC0sRLcRCBRUsLCwsLCzUwnrlUb57P4bZ2ZmzM3vu3n2F1zP7zTfvzD5H9nUv96uV/oiACIiACIiACExOQAE8OXJtKAIiIAIiIAKr1bIDWP8CREAEREAERGBLBBTAWwKvbUVABERABJZNQAG83O9fdy4CIiACIrBFAoMB/PeR411KNc7e51/DGw/831z+qzNxjZiTREAEREAERGAbBJIBnBNSOT19N8ZatOl83zpfx//6789Whx8f2BHz1AhkxtICCeiWRUAERGDLBHoDmODKOdurx49WP/7yR5fT63ta+7OX7UH4cu1FDVmPn9NYBKYm8N+Zc51X7f29N+O5+dc+75R+/9+90cU05Rm0194kEA3g3FAifO22NglhW9v36f37evrquffA+jFvwj8cO9H16ds/Dxb/x4TzePV5U6/pf+rty85rbv6cN1RNPqE31zX8CUPkv3PG1H7+d/y/H3wQnk4raq392cPvucQxwct93/rn0NqLms0xlpZJIBrAOShah2PoXxLwhC8/Ys65D+sZE8Lm4T8/Pn/tL6uPa/tfP31l5TU3/xBw7fNP7f/qwZNwy6rXrf2rHnamZhawBG94C1aznnBe18sgsFEAh+FYG9VYf8KXHy/nnotelNs/1Df3h7/On/6Ga/Hpe0P04TjmLXVb/p5e3xl8T874/IcnnVfOmt6eyIT3Zhxp2ahkQYunF2Y2x7iGnr5/1qEaXjEPvFFsTrXNCBQH8NhwHDpma/+h/cfO13o4951D/n1kvtTnzseH75c7qvt3a/+6p5VbLgEfjH6cu36oz3v68dA6zacJFAVw63Bs7Z9CwVtzaj5nbu4Pf50//S235tM6HFv7p+lpdo8Q0DH2EIHsAG4djjX9a/44Ofe7av1wln/6m5g7n9bh2No//e1otjWBX785sLY9/NhqYz+9px+P9V36+qwArhmOMeAt/EveaEt6Y+ef+8Nf5499q7u1VnxuXzj3+aGZCscXd25+7tk9Tf5oKv/UiewMqZ6cubNf/7b2yllT0uO9GZesTfXaL1nh6cUam2NcQwQjquEV88AbxeZmU9tjBx0M4BbheO/a1Z2HSq7/6+cPd9YMMfT+Q702//3J+9n+tobPVg9nvNFU/kdvXVx5sXcN2fm9N+Ma3niYP+MWau2fCt8a99Pav8YZ96uH/ZJVLGitZj37lYHuK00gGsAWYLnhyBYlAUk/KvGnv0S5gcrbb25vbP93D26uU4qtKamlvJkr8Yr14oEufffT2osaiq0pqeGBvDdjaqjEK9aLR0qxNSW1lDdzJV6xXt5wUThHDYX10ms8ULiOGgrrpde84aJwHTUU1pd2bQFL4HrBweYYS8skEA1gUFgIMx5SfvjuOrX2Zyf2IGAR117U0Jjw9X4ai8AYAoSh1xiv2FrvzTjWM6ZG2HqN8dpvawnamPbbfep+ygn0BjBWOcGa04NXTKxFsTlqzCHGmyoMWEIX4RfOUZNEQAREQAREYAoCyQDmAARgSvSMVZ//WF9bT9DyNowYm2x+qk/tIwIiIAIiIAJGYDCArVGfIiACIiACIiAC9QgogOuxlFOSgCZFQAREQAQ8AQWwp6GxCIiACIiACExEQAE8EWhts2wCunsREAERCAl8AgAA//8f/5WQAAAABklEQVQDACeWll7Z0WnEAAAAAElFTkSuQmCC"}]});
+</script>
+</body>
+</html>
