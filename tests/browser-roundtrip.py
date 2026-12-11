@@ -286,6 +286,33 @@ def check_animation(page, base_layers):
     frame(1).click()
     assert_art(page, altered)
 
+    # A paint stroke must return the stage to the edit pose without switching
+    # selection or touching another pose. Colour sampling is not a paint stroke.
+    page.locator("#framePlay").click()
+    if page.locator("#mobilePaintBtn").is_visible():
+        page.locator("#mobilePaintBtn").click()
+    expect(page.locator("#framePlay")).to_have_text("Stop")
+    origin = painter.bounding_box()
+    assert origin is not None
+    x = origin["x"] + origin["width"] * 11.5 / W
+    y = origin["y"] + origin["height"] * 7.5 / H
+    page.keyboard.down("Alt")
+    page.mouse.click(x, y)
+    page.keyboard.up("Alt")
+    expect(page.locator("#framePlay")).to_have_text("Stop")
+    assert_art(page, altered)
+    page.mouse.click(origin["x"] + origin["width"] * 7.5 / W,
+                     origin["y"] + origin["height"] * 5.5 / H)
+    expect(page.locator("#framePlay")).to_have_text("Play")
+    expect(frame(1)).to_have_attribute("aria-pressed", "true")
+    assert timeline_state()["previewIndex"] is None
+    assert snapshot(page)["layers"] != altered
+    frame(2).click()
+    assert_art(page, base_layers)
+    frame(1).click()
+    page.locator("#undoBtn").click()
+    assert_art(page, altered)
+
 
 def check_save_shortcut(page):
     fps = page.locator("#frameFps")
