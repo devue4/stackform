@@ -236,6 +236,31 @@ def check_animation(page, base_layers):
     frame(2).click()
     assert_art(page, altered)
 
+    # Keep the debounce timer pending, then use a real reload. Restoring
+    # the newest edit must rely on the page lifecycle flush, not a sleep.
+    save_status = page.locator("#saveStateText")
+    expect(save_status).to_contain_text("Saved")
+    page.evaluate("""() => {
+      const set = window.setTimeout.bind(window);
+      window.setTimeout = (callback, delay, ...args) =>
+        set(callback, delay === 800 ? 60000 : delay, ...args);
+    }""")
+    earlier.click()
+    fps.fill("9")
+    fps.press("Tab")
+    expect(save_status).to_have_text("Unsaved changes")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('stackform.draft.v1')).animation")
+    assert (saved["selected"], saved["fps"]) == (1, 5), "Debounce had already saved the edit"
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("window.Stackform?.project != null")
+    expect(frame(1)).to_have_attribute("aria-pressed", "true")
+    expect(fps).to_have_value("9")
+    assert_art(page, altered)
+    frame(2).click()
+    assert_art(page, base_layers)
+    frame(1).click()
+    assert_art(page, altered)
+
 
 def check_save_shortcut(page):
     fps = page.locator("#frameFps")
