@@ -4561,6 +4561,16 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
         setActiveLayer(state.activeLayer + (key === "," ? -1 : 1));
         return;
       }
+      if (document.activeElement === dom.previewCanvas &&
+        ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key)) {
+        event.preventDefault();
+        if (key === "ArrowLeft") state.view.yaw -= Math.PI / 18;
+        if (key === "ArrowRight") state.view.yaw += Math.PI / 18;
+        if (key === "ArrowUp") state.view.pitch = clamp(state.view.pitch + 0.05, 0.35, 1);
+        if (key === "ArrowDown") state.view.pitch = clamp(state.view.pitch - 0.05, 0.35, 1);
+        updateViewControls();
+        return;
+      }
       if (
         document.activeElement === dom.paintCanvas &&
         ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(key)

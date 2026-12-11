@@ -352,6 +352,39 @@ CAPTURE_STACK = """selector => {
 }"""
 
 
+def check_orbit_keyboard(page):
+    if page.locator("#mobilePreviewBtn").is_visible():
+        page.locator("#mobilePreviewBtn").click()
+    canvas = page.locator("#previewCanvas")
+    expect(canvas).to_be_visible()
+    expect(canvas).to_have_attribute("tabindex", "0")
+    view = lambda: page.evaluate("Stackform.getState().view")
+    saved = view()
+    before = snapshot(page)
+    page.evaluate("Stackform.setView({yaw: 0, pitch: 0.98, autoSpin: false})")
+    grab = "() => document.querySelector('#previewCanvas').toDataURL()"
+    page.wait_for_function("() => document.querySelector('#previewCanvas').width > 1")
+    page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
+    image = page.evaluate(grab)
+    canvas.focus()
+    page.keyboard.press("Shift+Tab")
+    expect(canvas).not_to_be_focused()
+    page.keyboard.press("Tab")
+    expect(canvas).to_be_focused()
+    assert canvas.evaluate("el => getComputedStyle(el).outlineOffset") == "-4px"
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function(f"(previous) => ({grab})() !== previous", arg=image)
+    assert 0.17 < view()["yaw"] < 0.18
+    page.keyboard.press("ArrowLeft")
+    assert view()["yaw"] == 0
+    page.keyboard.press("ArrowUp")
+    assert view()["pitch"] == 1
+    page.keyboard.press("ArrowDown")
+    assert view()["pitch"] == 0.95
+    assert snapshot(page) == before, "Orbit keys must not move the drawn slice"
+    page.evaluate("(saved) => Stackform.setView(saved)", saved)
+
+
 def check_orbit_pointer(page, selector, read_view):
     canvas = page.locator(selector)
     def contact(kind, pointer, x):
@@ -726,6 +759,7 @@ def check_context(browser, url, label, options):
         assert_art(page, layers)
         check_animation(page, layers)
         check_save_shortcut(page)
+        check_orbit_keyboard(page)
         check_exported_viewer(page)
         check_quota_recovery(page)
         check_sample_animation(page)
