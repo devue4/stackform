@@ -59,6 +59,23 @@ test("JS rejects malformed headers and sections", () => {
   for (const bad of corruptions(ss.encode(fixture()))) assert.throws(() => ss.decode(bad), /SSFT/);
 });
 
+const renderCheckPath = path.join(__dirname, "../examples/ss-render-check.ss");
+
+test("JS render check preserves pose depth, transform and RGBA markers", () => {
+  const bytes = fs.readFileSync(renderCheckPath);
+  const a = ss.decode(bytes);
+  assert.equal(bytes.length, 148);
+  assert.deepEqual([a.layerWidth, a.layerHeight, a.selected, a.fps], [2, 2, 1, 4]);
+  assert.deepEqual(a.frameCounts, [1, 2]);
+  assert.deepEqual([a.layerSpacing, a.pixelsPerUnit, a.pivot], [1.5, 2, [0.5, 0.5, 1]]);
+  assert.deepEqual(Array.from(a.rgbaAt(0, 0, 0, 0)), [255, 0, 0, 255]);
+  assert.deepEqual(Array.from(a.rgbaAt(1, 0, 0, 0)), [0, 255, 0, 255]);
+  assert.deepEqual(Array.from(a.rgbaAt(1, 0, 0, 1)), [7, 8, 9, 0]);
+  assert.deepEqual(Array.from(a.rgbaAt(1, 1, 0, 1)), [0, 0, 255, 128]);
+  assert.equal(a.rgbaAt(0, 0, 0, 1), undefined);
+  assert.deepEqual(Buffer.from(reencode(a)), bytes);
+});
+
 test("JS and Rust agree on wire data and reject malformed input", () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), "stackform-ss-"));
   try {
@@ -80,6 +97,8 @@ test("JS and Rust agree on wire data and reject malformed input", () => {
     assert.deepEqual(beacon.frameCounts, Array(6).fill(20));
     execFileSync(exe, ["rewrite", beaconPath, output]);
     assert.deepEqual(fs.readFileSync(output), beaconBytes);
+    execFileSync(exe, ["rewrite", renderCheckPath, output]);
+    assert.deepEqual(fs.readFileSync(output), fs.readFileSync(renderCheckPath));
     execFileSync(exe, ["fixture", input]);
     const bytes = fs.readFileSync(input), asset = ss.decode(bytes);
     assert.deepEqual([asset.layerWidth, asset.layerHeight, asset.fps, asset.selected], [3, 2, 11, 1]);
