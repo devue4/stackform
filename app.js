@@ -2276,6 +2276,8 @@
       return;
     }
 
+    // Show the pose the painter actually changes, not a playing pose.
+    stopAnimation();
     const pointer = {
       pointerId: event.pointerId,
       tool,
