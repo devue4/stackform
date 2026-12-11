@@ -82,6 +82,22 @@ Download [Signal Beacon (.ss)](../examples/signal-beacon.ss) to test a
 24 × 24 animated asset: 6 poses, 20 bottom-to-top layers per pose, 6 FPS.
 It is a direct export of the editable Signal Beacon project.
 
+For renderer integration, download [the 148-byte render check (.ss)](../examples/ss-render-check.ss).
+Each slice is 2 × 2, with `[1, 2]` layers per pose, spacing 1.5, pivot
+`[0.5, 0.5, 1]`, and 2 pixels per unit. At 4 FPS, a loop starting from the
+saved selection shows pose **1 → 0 → 1** at **0 → 250 → 500 ms** (zero-based).
+
+| Pose | Cell (x, y, z) | Stored RGBA | World-space center before adapting axes |
+| --- | --- | --- | --- |
+| 0 | (0, 0, 0) | [255, 0, 0, 255] | (0, 0, −0.5) |
+| 1 | (0, 0, 0) | [0, 255, 0, 255] | (0, 0, −0.5) |
+| 1 | (1, 0, 1) | [0, 0, 255, 128] | (0.5, 0, 0.25) |
+
+In pose 1, cell (0, 0, 1) retains RGBA `[7, 8, 9, 0]` but must not
+produce geometry. All other unlisted cells are zero. Check decoded alpha
+independently of blending; this fixture does not prescribe a camera or
+blending implementation.
+
 To check an exported file before loading it in an engine, run the inspector
 from the repository root with Node.js:
 
