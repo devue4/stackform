@@ -600,6 +600,37 @@ def check_quota_recovery(page):
     assert json.loads(page.evaluate("key => localStorage.getItem(key)", key))["animation"]["fps"] == 13
 
 
+def check_unreadable_draft(page):
+    key = "stackform.draft.v1"
+    raw = "{not-json\n"
+    page.evaluate("([key, raw]) => localStorage.setItem(key, raw)", [key, raw])
+    stored = lambda: page.evaluate("key => localStorage.getItem(key)", key)
+    panel = page.locator("#unreadableRecovery")
+    state = page.locator("#saveStateText")
+    fps = page.locator("#frameFps")
+    page.reload(wait_until="domcontentloaded")
+    expect(panel).to_be_visible()
+    expect(state).to_have_text("Autosave paused")
+    assert stored() == raw
+    assert download(page, page.locator("#downloadUnreadableDraft")) == raw.encode()
+    fps.fill("17")
+    fps.press("Tab")
+    page.locator("#replaceUnreadableDraft").click()
+    confirm_replace(page, accept=False)
+    assert stored() == raw
+    page.reload(wait_until="domcontentloaded")
+    expect(panel).to_be_visible()
+    assert stored() == raw
+
+    fps.fill("19")
+    fps.press("Tab")
+    page.locator("#replaceUnreadableDraft").click()
+    confirm_replace(page, accept=True)
+    expect(panel).to_be_hidden()
+    expect(state).to_contain_text("Saved")
+    assert json.loads(stored())["animation"]["fps"] == 19
+
+
 def check_sample_animation(page):
     sample = ROOT / "examples" / "signal-beacon.stack.json"
     page.locator("#fileInput").set_input_files(sample)
@@ -764,6 +795,7 @@ def check_context(browser, url, label, options):
         check_quota_recovery(page)
         check_sample_animation(page)
         check_ss(page)
+        check_unreadable_draft(page)
         assert not errors, errors
         print(f"PASS {label}: PNG, JSON, draft restore, animation editing/playback, and keyboard save", flush=True)
     finally:

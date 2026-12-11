@@ -99,6 +99,9 @@
     saveStateText: byId("saveStateText"),
     draftRecovery: byId("draftRecovery"),
     downloadDraft: byId("downloadDraft"),
+    unreadableRecovery: byId("unreadableRecovery"),
+    downloadUnreadableDraft: byId("downloadUnreadableDraft"),
+    replaceUnreadableDraft: byId("replaceUnreadableDraft"),
     undoBtn: byId("undoBtn"),
     redoBtn: byId("redoBtn"),
     newBtn: byId("newBtn"),
@@ -267,6 +270,7 @@
     paintNeedsRender: true,
     previewDragging: false,
     saveTimer: null,
+    unreadableDraft: null,
     booted: false,
     pristine: true,
     openMenu: null,
@@ -1813,7 +1817,7 @@
   }
 
   function scheduleAutosave(delay = 800) {
-    if (!state.project) return;
+    if (!state.project || state.unreadableDraft !== null) return;
     if (state.saveTimer) clearTimeout(state.saveTimer);
     setSaveState("pending", "Unsaved changes");
     state.saveTimer = setTimeout(() => {
@@ -1822,16 +1826,23 @@
     }, delay);
   }
 
-  function saveDraftNow() {
-    if (!state.project) return;
+  function saveDraftNow({ replaceUnreadable = false } = {}) {
+    if (!state.project || (state.unreadableDraft !== null && !replaceUnreadable)) return;
     if (state.saveTimer) {
       clearTimeout(state.saveTimer);
       state.saveTimer = null;
     }
     setSaveState("saving", "Saving locally…");
     try {
+      if (replaceUnreadable && localStorage.getItem(STORAGE_KEY) !== state.unreadableDraft) {
+        setSaveState("error", "Local draft changed");
+        toast("The local draft changed in another tab. Download this project before reloading.", "error", 5500);
+        return;
+      }
       const data = serializeProject();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      state.unreadableDraft = null;
+      if (dom.unreadableRecovery) dom.unreadableRecovery.hidden = true;
       if (dom.draftRecovery) dom.draftRecovery.hidden = true;
       setSaveState("saved", "Saved " + humanTime());
     } catch (error) {
@@ -4051,6 +4062,18 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     dom.importBtn.addEventListener("click", openFilePicker);
     dom.saveBtn.addEventListener("click", saveProjectFile);
     dom.downloadDraft?.addEventListener("click", saveProjectFile);
+    dom.downloadUnreadableDraft?.addEventListener("click", () => {
+      if (state.unreadableDraft !== null) downloadText(state.unreadableDraft, "stackform-unreadable-draft.txt");
+    });
+    dom.replaceUnreadableDraft?.addEventListener("click", async () => {
+      if (state.unreadableDraft === null) return;
+      const approved = await askConfirm({
+        title: "Replace the unreadable local draft?",
+        message: "The open project will replace the unreadable draft. Download the old draft first if you want to keep it.",
+        okLabel: "Replace draft",
+      });
+      if (approved && state.unreadableDraft !== null) saveDraftNow({ replaceUnreadable: true });
+    });
     dom.helpBtn.addEventListener("click", () => openDialog(dom.helpDialog));
     dom.railHelpBtn.addEventListener("click", () => openDialog(dom.helpDialog));
 
@@ -4591,11 +4614,10 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
 
   async function loadInitialProject() {
     let restored = false;
-    let hadStoredDraft = false;
+    let raw = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        hadStoredDraft = true;
+      raw = localStorage.getItem(STORAGE_KEY);
+      if (raw !== null) {
         const data = JSON.parse(raw);
         const loaded = await projectFromStoredData(data);
         const ok = setProject(loaded.project, {
@@ -4641,7 +4663,11 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
         });
         toast("Started a blank stack — sample failed to load.", "error", 4600);
       }
-      if (state.project) saveDraftNow();
+      if (state.project && raw !== null) {
+        state.unreadableDraft = raw;
+        setSaveState("error", "Autosave paused");
+        if (dom.unreadableRecovery) dom.unreadableRecovery.hidden = false;
+      } else if (state.project) saveDraftNow();
     }
 
     dom.layerTotal.textContent = state.project ? String(state.project.layers.length) : "0";
@@ -4668,7 +4694,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     }
     if (!restored) {
       setTimeout(() => {
-        if (hadStoredDraft) return;
+        if (raw !== null) return;
         toast("Each slice is a cross-section. Drag the stage to orbit.", "ok", 4400);
       }, 900);
     }
