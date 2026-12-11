@@ -1099,9 +1099,16 @@
   function commitFrameFps() {
     const fps = clampInt(dom.frameFps.value, 1, MAX_FPS, DEFAULT_FPS);
     dom.frameFps.value = fps;
-    if (state.animation.fps === fps) return;
-    state.animation.fps = fps;
-    state.animation.started = performance.now();
+    const timeline = state.animation;
+    if (timeline.fps === fps) return;
+    if (timeline.previewIndex !== null) {
+      const now = performance.now();
+      // Keep the current position in the loop, including time within its pose.
+      const phase = (Math.max(0, now - timeline.started) * timeline.fps / 1000)
+        % timeline.frames.length;
+      timeline.started = now - phase * 1000 / fps;
+    }
+    timeline.fps = fps;
     markChanged();
   }
 

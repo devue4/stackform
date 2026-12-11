@@ -182,7 +182,32 @@ def check_animation(page, base_layers):
     )
     assert timeline_state()["selected"] == 1
     assert_art(page, altered)
+
+    # Commit a new speed as the non-selected pose starts. The next tick
+    # must keep that pose rather than jumping back to the edit selection.
+    preview_after_speed_change = page.evaluate("""() => new Promise((resolve) => {
+      let previous = Stackform.getState().animation.previewIndex;
+      function waitForPose() {
+        const current = Stackform.getState().animation.previewIndex;
+        if (previous === 1 && current === 0) {
+          const input = document.querySelector("#frameFps");
+          input.value = "1";
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+          requestAnimationFrame(() => resolve(Stackform.getState().animation.previewIndex));
+          return;
+        }
+        previous = current;
+        requestAnimationFrame(waitForPose);
+      }
+      requestAnimationFrame(waitForPose);
+      // Bound the test even if playback stops or never advances.
+      setTimeout(() => resolve(-1), 2500);
+    })""")
+    assert preview_after_speed_change == 0, "Changing FPS restarted playback at the edit pose"
+    expect(fps).to_have_value("1")
     frame(2).press("Enter")
+    fps.fill("5")
+    fps.press("Tab")
     expect(page.locator("#framePlay")).to_have_text("Play")
     expect(frame(2)).to_have_attribute("aria-pressed", "true")
     assert timeline_state()["previewIndex"] is None
