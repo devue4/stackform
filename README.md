@@ -58,7 +58,7 @@ The renderer follows the sprite-stacking rules used by the bundled skill:
 1. Draw the first pose. Click **Duplicate** in the **Timeline** to copy it, or **+ Frame** to create an empty pose with the same slice dimensions.
 2. Pick a numbered frame and edit its slices. Use **Earlier** and **Later** to change the order without changing the pose you’re editing. Moving a frame stops playback and keeps that frame’s recent drawing undo history.
 3. Set **FPS** (1–24) and click **Play** to loop on the stage. **Stop** returns to the selected edit frame. A project can contain up to eight frames.
-4. Use **Save** to keep every frame and the playback settings in the project JSON. **Slice strip PNG** exports the selected frame only. **Interactive viewer** exports all frames and their playback speed, while keeping the stack orbitable.
+4. Use **Save** to keep every frame and the playback settings in an editable project. To share the animation or use it in a game, [choose an output below](#choose-an-output).
 
 ### Try an animation
 
@@ -95,6 +95,20 @@ Download [Signal Beacon (.stack.json)](examples/signal-beacon.stack.json), then 
 | Reset camera | `F` |
 | Save project file | `Ctrl+S` |
 | Shortcuts & guide | `?` |
+
+## Choose an output
+
+| If you want to… | Choose | What it contains |
+| --- | --- | --- |
+| Back up a project and keep editing later | **Save** (`.stack.json`) | All poses, FPS, and editor settings such as the camera |
+| Use one pose with a sprite-strip importer | **Export → Slice strip PNG** | Raw bottom-to-top slices of the selected pose only, not rendered animation frames |
+| Share an animation someone can play and orbit offline | **Export → Interactive viewer** | One standalone HTML file with all poses, FPS, and viewer controls |
+| Load the same asset as a sprite stack or voxel volume in an engine | **Export → Sprite stacking asset (.ss)** | All poses, FPS, RGBA slices, dimensions, spacing, pivot, and pixels per unit; no sidecar files |
+
+Try the [six-frame Signal Beacon .ss](examples/signal-beacon.ss)
+with the JavaScript or Rust SDK. The [SSFT v1 specification and SDK examples](docs/ss-format.md)
+show how to load it and inspect its metadata. An `.ss` file can also be imported
+back into STACKFORM, but use **Save** if you want a backup that retains editor settings.
 
 ## File formats
 
@@ -177,15 +191,6 @@ screenshot.png
 - Slice count is capped at 128 and each footprint dimension at 128 px for a predictable editor budget.
 - The generated viewer uses the same software slice rasterizer as the editor, so exported objects match the stage.
 - The three editor samples are generated at runtime. The downloadable Lumen Cap strip is a copy of one sample.
-
-## SS binary assets
-
-Use **Export → Sprite stacking asset (.ss)** for one self-contained file
-with all poses, dimensions, spacing, pivot, scale, and RGBA layers. Import
-it back into Stackform or load it with the JavaScript or Rust SDK for sprite
-stacking or voxel rendering. See the
-[SSFT v1 specification and SDK examples](docs/ss-format.md).
-Try [Signal Beacon (.ss)](examples/signal-beacon.ss) to load a six-frame asset directly from your engine, without exporting it yourself.
 
 ## License
 

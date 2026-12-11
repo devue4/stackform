@@ -21,6 +21,7 @@ This is an ordered backlog, not a release calendar. Keep the editor install-free
 ## Later: integration based on demand
 
 - [x] Demonstrate playback of existing project files in Canvas 2D without introducing another format.
+- [x] Ship self-contained SSFT assets, JavaScript and Rust SDKs, cross-language tests, and an animated sample. See the [SSFT v1 specification](docs/ss-format.md).
 - Keep PNG slices and editable project JSON stable. Evaluate Unity/Godot helpers or frame-sheet export based on feedback.
 - Treat VOX and OBJ conversion as later work; validate orientation, transparency, and file compatibility before committing to either.
 
