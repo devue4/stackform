@@ -267,7 +267,7 @@
       <div class="view-body stage-body" id="stageBody">
         <div class="stage-glow" aria-hidden="true"></div>
         <div class="stage-grid-lines" aria-hidden="true"></div>
-        <canvas id="previewCanvas" aria-label="Rotatable three-dimensional preview made from stacked slices. Drag to orbit and scroll to zoom."></canvas>
+        <canvas id="previewCanvas" tabindex="0" aria-label="3D preview. Use arrow keys to orbit and tilt, or drag. Scroll to zoom. F resets the camera."></canvas>
         <div class="stage-top-overlay">
           <div class="stage-meta">
             <span class="meta-kicker">VOXEL / SPRITE</span>
@@ -690,7 +690,7 @@
       <div class="help-steps">
         <div class="help-step"><span>01</span><div><strong>Paint a slice</strong><p>Select a layer from the stack. Draw its top-down cross-section in the slice painter. Higher slices sit above lower ones.</p></div></div>
         <div class="help-step"><span>02</span><div><strong>Stack upward</strong><p>Use thin changes between slices for smooth curvature. Use color bands at the edges to fake lit sides.</p></div></div>
-        <div class="help-step"><span>03</span><div><strong>Orbit the stage</strong><p>Drag to turn the object, drag vertically to pitch the camera, and scroll to zoom. Hit <kbd>F</kbd> to reset.</p></div></div>
+        <div class="help-step"><span>03</span><div><strong>Orbit the stage</strong><p>Drag to turn or tilt the object and scroll to zoom. With the 3D preview focused, use the arrow keys to turn or tilt. Press <kbd>F</kbd> to reset.</p></div></div>
         <div class="help-step"><span>04</span><div><strong>Make it move</strong><p>In the Timeline, choose Duplicate, change the copied pose, then press Play. Use Earlier or Later to change the order and FPS to set the playback speed. With a frame button focused, use Left/Right to switch frames or Home/End to jump to either end.</p></div></div>
         <div class="help-step"><span>05</span><div><strong>Save or share</strong><p>Save an editable project with every frame. Slice strip PNG exports just the selected pose; Interactive viewer exports an offline HTML file that plays the entire animation.</p></div></div>
       </div>

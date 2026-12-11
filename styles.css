@@ -1061,6 +1061,10 @@ button:disabled {
   cursor: grab;
 }
 
+#previewCanvas:focus-visible {
+  outline-offset: -4px;
+}
+
 #previewCanvas.is-dragging {
   cursor: grabbing;
 }
