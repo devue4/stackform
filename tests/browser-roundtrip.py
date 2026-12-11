@@ -615,6 +615,29 @@ def check_ss(page):
     page.locator("#exportBtn").click()
     assert download(page, page.locator('[data-export="ss"]')) == wire
 
+    # Editable backups and drafts use a browser PNG path that can change
+    # invisible RGB. Compare the binary structure and transform, not texture.
+    structure = wire[:-len(texture)]
+
+    def assert_ss_structure(source):
+        page.locator("#exportBtn").click()
+        result = download(page, page.locator('[data-export="ss"]'))
+        assert result[:len(structure)] == structure, f"{source} changed SS metadata"
+
+    page.locator("#exportBtn").click()
+    backup = download(page, page.locator('[data-export="json"]'))
+    assert json.loads(backup)["ss"] == {
+        "layerSpacing": 3.25, "pivot": [1.5, -0.25, 2], "pixelsPerUnit": 16,
+    }
+    input_file(page, "ss-backup.stack.json", "application/json", backup)
+    confirm_replace(page, accept=True)
+    assert_ss_structure("Editable backup")
+
+    expect(page.locator("#saveStateText")).to_contain_text("Saved")
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("window.Stackform?.project != null")
+    assert_ss_structure("Restored draft")
+
 
 def check_context(browser, url, label, options):
     context = browser.new_context(reduced_motion="reduce", accept_downloads=True, **options)
