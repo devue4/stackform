@@ -195,6 +195,10 @@ screenshot.png
 - The generated viewer uses the same software slice rasterizer as the editor, so exported objects match the stage.
 - The three editor samples are generated at runtime. The downloadable Lumen Cap strip is a copy of one sample.
 
+## Report a problem
+
+[Open a bug report](https://github.com/devue4/stackform/issues/new?template=bug_report.md) with the steps you took, what you expected, and your browser or device. For import or export issues, a small example that you can share publicly is especially helpful.
+
 ## License
 
 MIT © 2026 Stackform contributors. See [LICENSE](LICENSE).
