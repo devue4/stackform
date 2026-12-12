@@ -114,6 +114,12 @@ JavaScript: include sdk/ss.js for the browser global StackformSS, or use Node:
     const firstLayer = asset.layer(asset.selected, 0);
     const firstCell = asset.rgbaAt(asset.selected, 0, 0, 0);
 
+[Run the Canvas 2D example](https://devue4.github.io/stackform/examples/ss-canvas.html)
+or read [its source](../examples/ss-canvas.html). The example renders the file's
+saved pose first, plays at its FPS, and draws pixels bottom-to-top using the
+stored spacing, pivot and scale. Serve the repository over HTTP to try it
+locally; the example does not need the editor or a sidecar asset.
+
 The accessors return byte views. To encode, pass layerWidth, layerHeight,
 layerSpacing, pivot, pixelsPerUnit, fps, selected and frames to ss.encode.
 Frames is an array of poses, each an array of raw RGBA layers.
