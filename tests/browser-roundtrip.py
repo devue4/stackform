@@ -314,6 +314,26 @@ def check_animation(page, base_layers):
     assert_art(page, altered)
 
 
+    # Arrow keys also edit the paint slice, so playback must stop before
+    # showing the moved pixels. An orbit key in the stage remains view-only.
+    page.locator("#framePlay").click()
+    page.locator("#previewCanvas").press("ArrowRight")
+    expect(page.locator("#framePlay")).to_have_text("Stop")
+    if page.locator("#mobilePaintBtn").is_visible():
+        page.locator("#mobilePaintBtn").click()
+    painter.press("ArrowRight")
+    assert timeline_state()["previewIndex"] is None, "Nudging a slice did not stop playback"
+    expect(frame(1)).to_have_attribute("aria-pressed", "true")
+    moved = snapshot(page)["layers"]
+    assert moved != altered, "The edit pose was not nudged"
+    frame(2).click()
+    assert_art(page, base_layers)
+    frame(1).click()
+    assert_art(page, moved)
+    page.locator("#undoBtn").click()
+    assert_art(page, altered)
+
+
 def check_save_shortcut(page):
     fps = page.locator("#frameFps")
     fps.fill("7")

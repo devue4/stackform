@@ -1959,6 +1959,7 @@
   function nudgeCurrentLayer(dx, dy) {
     const project = state.project;
     if (!project) return;
+    stopAnimation();
     pushHistory();
     const { width, height } = project;
     const src = new Uint8ClampedArray(project.layers[state.activeLayer]);
