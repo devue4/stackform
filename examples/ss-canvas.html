@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play an SSFT asset with Canvas 2D</title>
+<style>
+  body { margin: 2rem auto; padding: 0 1rem; max-width: 28rem; font: 1rem/1.5 system-ui, sans-serif; background: #f4f5f7; color: #181b23; }
+  canvas { display: block; width: min(100%, 320px); height: auto; background: #e3e6ed; image-rendering: pixelated; }
+  button { font: inherit; padding: .5rem 1rem; }
+</style>
+<h1>Play an SSFT asset</h1>
+<p>One <code>.ss</code> file supplies the slices, timing, pivot and scale. This example draws bottom to top without camera rotation.</p>
+<canvas id="stage" width="256" height="224" aria-label="Canvas 2D sprite stack"></canvas>
+<p id="status" role="status">Loading asset…</p>
+<button id="play" type="button" disabled>Play</button>
+<p><a href="./ss-canvas.html">Signal Beacon</a> · <a href="?fixture=1">Renderer check</a></p>
+<script src="../sdk/ss.js"></script>
+<script>
+  "use strict";
+  async function main() {
+    const fixture = new URLSearchParams(location.search).get("fixture") === "1";
+    const file = fixture ? "ss-render-check.ss" : "signal-beacon.ss";
+    const response = await fetch(file);
+    if (!response.ok) throw new Error("Could not load " + file);
+    const asset = StackformSS.decode(await response.arrayBuffer());
+
+    const stage = document.querySelector("#stage");
+    const status = document.querySelector("#status");
+    const play = document.querySelector("#play");
+    const ctx = stage.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    const { layerWidth: width, layerHeight: height, layerSpacing, pivot, pixelsPerUnit, fps } = asset;
+    const scratch = document.createElement("canvas");
+    scratch.width = width;
+    scratch.height = height;
+    const source = scratch.getContext("2d");
+    const pixels = source.createImageData(width, height);
+
+    const worldZoom = fixture ? 32 : 6; // Screen pixels per world unit (a camera choice).
+    const scale = worldZoom / pixelsPerUnit;
+    const originX = stage.width / 2;
+    const originY = 170;
+    const poseCount = asset.frameCounts.length;
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
+    function draw(pose) {
+      ctx.clearRect(0, 0, stage.width, stage.height);
+      for (let z = 0; z < asset.frameCounts[pose]; z++) {
+        pixels.data.set(asset.layer(pose, z));
+        source.putImageData(pixels, 0, 0);
+        const x = originX - pivot[0] * scale;
+        const y = originY + (pivot[2] - pivot[1] - z * layerSpacing) * scale;
+        ctx.drawImage(scratch, Math.round(x), Math.round(y), width * scale, height * scale);
+      }
+    }
+
+    let pose = asset.selected;
+    let request = null;
+    function start() {
+      const initialPose = pose;
+      const started = performance.now();
+      play.textContent = "Pause";
+      function tick(now) {
+        const ticks = Math.floor(Math.max(0, now - started) * fps / 1000);
+        const next = (initialPose + ticks) % poseCount;
+        if (next !== pose) draw(pose = next);
+        request = requestAnimationFrame(tick);
+      }
+      request = requestAnimationFrame(tick);
+    }
+    function pause() {
+      if (request !== null) cancelAnimationFrame(request);
+      request = null;
+      play.textContent = "Play";
+    }
+
+    draw(pose);
+    status.textContent = file + " • " + poseCount + (poseCount === 1 ? " pose" : " poses") + " • " + fps + " FPS";
+    if (poseCount > 1) {
+      play.disabled = false;
+      play.addEventListener("click", () => request === null ? start() : pause());
+      motion.addEventListener("change", event => { if (event.matches) pause(); });
+      if (!motion.matches) start();
+    }
+  }
+
+  main().catch(error => {
+    document.querySelector("#status").textContent = "Could not open asset: " + error.message;
+  });
+</script>
+</html>
