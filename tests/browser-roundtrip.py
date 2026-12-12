@@ -334,6 +334,34 @@ def check_animation(page, base_layers):
     assert_art(page, altered)
 
 
+    # Structural slice edits and history changes must leave playback too.
+    play = page.locator("#framePlay")
+    play.click()
+    expect(play).to_have_text("Stop")
+    if page.locator("#inspectorToggle").is_visible():
+        page.locator("#inspectorToggle").click()
+    page.locator("#addSliceBtn").click()
+    assert timeline_state()["previewIndex"] is None, "Adding a slice did not stop playback"
+    if page.locator("#inspectorClose").is_visible():
+        page.locator("#inspectorClose").click()
+    expect(frame(1)).to_have_attribute("aria-pressed", "true")
+    expanded = snapshot(page)["layers"]
+    assert len(expanded) == COUNT + 1
+    play.click()
+    page.locator("#undoBtn").click()
+    assert timeline_state()["previewIndex"] is None, "Undo did not stop playback"
+    assert_art(page, altered)
+    play.click()
+    page.locator("#redoBtn").click()
+    assert timeline_state()["previewIndex"] is None, "Redo did not stop playback"
+    assert snapshot(page)["layers"] == expanded
+    frame(2).click()
+    assert_art(page, base_layers)
+    frame(1).click()
+    page.locator("#undoBtn").click()
+    assert_art(page, altered)
+
+
 def check_save_shortcut(page):
     fps = page.locator("#frameFps")
     fps.fill("7")

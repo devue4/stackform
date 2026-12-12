@@ -676,6 +676,8 @@
   function pushHistory() {
     const snapshot = snapshotProject();
     if (!snapshot) return null;
+    // The history entry precedes an edit on the selected pose, not the preview pose.
+    stopAnimation();
     state.undo.push(snapshot);
     state.undoBytes += snapshot.bytes;
     trimHistory(state.undo, "undoBytes");
@@ -688,6 +690,7 @@
 
   function restoreSnapshot(snapshot) {
     if (!snapshot || !state.project) return;
+    stopAnimation();
     state.project.layers = snapshot.layers.map((layer) => new Uint8ClampedArray(layer));
     state.activeLayer = clamp(snapshot.activeLayer, 0, state.project.layers.length - 1);
     rebuildLayerCaches();
@@ -1959,7 +1962,6 @@
   function nudgeCurrentLayer(dx, dy) {
     const project = state.project;
     if (!project) return;
-    stopAnimation();
     pushHistory();
     const { width, height } = project;
     const src = new Uint8ClampedArray(project.layers[state.activeLayer]);
