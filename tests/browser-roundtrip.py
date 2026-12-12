@@ -939,6 +939,49 @@ def check_touch_cancel(browser, url, device):
         print("PASS Pixel 7 emulation: interrupted touch strokes, one-step undo and Save/reopen", flush=True)
 
 
+def check_cross_tab_draft(browser, url, label, options):
+    key = "stackform.draft.v1"
+    with browser.new_context(accept_downloads=True, **options) as context:
+        older = context.new_page()
+        older.goto(url, wait_until="domcontentloaded")
+        expect(older.locator("#saveStateText")).to_contain_text("Saved")
+        newer = context.new_page()
+        newer.goto(url, wait_until="domcontentloaded")
+        expect(newer.locator("#saveStateText")).to_have_text("Draft restored")
+
+        def change_fps(page, value):
+            fps = page.locator("#frameFps")
+            fps.fill(str(value))
+            fps.press("Tab")
+
+        def stored(page):
+            return page.evaluate("key => localStorage.getItem(key)", key)
+
+        change_fps(newer, 13)
+        expect(newer.locator("#saveStateText")).to_contain_text("Saved")
+        newer_draft = stored(newer)
+        assert json.loads(newer_draft)["animation"]["fps"] == 13
+
+        change_fps(older, 11)
+        expect(older.locator("#saveStateText")).to_have_text("Local draft changed")
+        expect(older.locator("#draftRecovery")).to_be_visible()
+        assert stored(newer) == newer_draft, "A stale tab overwrote the saved draft"
+        backup = json.loads(download(older, older.locator("#downloadDraft")))
+        assert backup["animation"]["fps"] == 11
+
+        change_fps(older, 17)
+        older.reload(wait_until="domcontentloaded")
+        expect(older.locator("#saveStateText")).to_have_text("Draft restored")
+        expect(older.locator("#frameFps")).to_have_value("13")
+        assert stored(older) == newer_draft, "A stale lifecycle save overwrote the saved draft"
+        expect(older.locator("#draftRecovery")).to_be_hidden()
+
+        change_fps(older, 19)
+        expect(older.locator("#saveStateText")).to_contain_text("Saved")
+        assert json.loads(stored(older))["animation"]["fps"] == 19
+        print(f"PASS {label}: stale tabs preserve the newer draft and can export their own edits", flush=True)
+
+
 def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT))) as server:
         worker = Thread(target=server.serve_forever, daemon=True)
@@ -953,6 +996,8 @@ def main():
                     check_context(browser, url, "desktop Chromium", {"viewport": {"width": 1440, "height": 900}})
                     check_context(browser, url, "Pixel 7 emulation", playwright.devices["Pixel 7"])
                     check_touch_cancel(browser, url, playwright.devices["Pixel 7"])
+                    check_cross_tab_draft(browser, url, "desktop Chromium", {"viewport": {"width": 1440, "height": 900}})
+                    check_cross_tab_draft(browser, url, "Pixel 7 emulation", playwright.devices["Pixel 7"])
                 finally:
                     browser.close()
         finally:

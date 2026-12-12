@@ -98,6 +98,7 @@
     saveState: byId("saveState"),
     saveStateText: byId("saveStateText"),
     draftRecovery: byId("draftRecovery"),
+    draftRecoveryMessage: byId("draftRecoveryMessage"),
     downloadDraft: byId("downloadDraft"),
     unreadableRecovery: byId("unreadableRecovery"),
     downloadUnreadableDraft: byId("downloadUnreadableDraft"),
@@ -270,6 +271,7 @@
     paintNeedsRender: true,
     previewDragging: false,
     saveTimer: null,
+    lastDraftRaw: null,
     unreadableDraft: null,
     booted: false,
     pristine: true,
@@ -1829,6 +1831,11 @@
     }, delay);
   }
 
+  function showDraftRecovery(message) {
+    dom.draftRecoveryMessage.textContent = message;
+    dom.draftRecovery.hidden = false;
+  }
+
   function saveDraftNow({ replaceUnreadable = false } = {}) {
     if (!state.project || (state.unreadableDraft !== null && !replaceUnreadable)) return;
     if (state.saveTimer) {
@@ -1837,13 +1844,16 @@
     }
     setSaveState("saving", "Saving locally…");
     try {
-      if (replaceUnreadable && localStorage.getItem(STORAGE_KEY) !== state.unreadableDraft) {
+      const raw = JSON.stringify(serializeProject());
+      // Compare with the draft loaded or last saved by this tab. Do not
+      // overwrite a different draft after editing a stale copy.
+      if (localStorage.getItem(STORAGE_KEY) !== state.lastDraftRaw) {
         setSaveState("error", "Local draft changed");
-        toast("The local draft changed in another tab. Download this project before reloading.", "error", 5500);
+        showDraftRecovery("The local draft changed in another tab. Download your edits before reloading.");
         return;
       }
-      const data = serializeProject();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      localStorage.setItem(STORAGE_KEY, raw);
+      state.lastDraftRaw = raw;
       state.unreadableDraft = null;
       if (dom.unreadableRecovery) dom.unreadableRecovery.hidden = true;
       if (dom.draftRecovery) dom.draftRecovery.hidden = true;
@@ -1851,7 +1861,7 @@
     } catch (error) {
       console.error("Stackform autosave failed", error);
       setSaveState("error", "Local save unavailable");
-      if (dom.draftRecovery) dom.draftRecovery.hidden = false;
+      showDraftRecovery("Latest edits aren’t saved in this browser.");
       toast("Could not save locally. Download the project to keep it.", "error", 5000);
     }
   }
@@ -4620,6 +4630,7 @@ button[aria-pressed="true"]{border-color:rgba(215,255,91,.23);background:rgba(21
     let raw = null;
     try {
       raw = localStorage.getItem(STORAGE_KEY);
+      state.lastDraftRaw = raw;
       if (raw !== null) {
         const data = JSON.parse(raw);
         const loaded = await projectFromStoredData(data);
