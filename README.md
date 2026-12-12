@@ -1,6 +1,6 @@
 # STACKFORM
 
-Make 3D-looking pixel art from flat slices. Paint a cross-section, orbit the result in your browser, then export a transparent sprite strip for your game or a standalone HTML viewer to share.
+Make 3D-looking pixel art from flat slices. Paint a cross-section, orbit the result in your browser, then export a transparent sprite strip, a self-contained animated `.ss` asset for your game, or an interactive HTML viewer to share.
 
 **[Open the live editor](https://devue4.github.io/stackform/)** · [Play the animation demo](https://devue4.github.io/stackform/examples/signal-beacon.html) · [Download the sample PNG](https://devue4.github.io/stackform/examples/lumen-cap.png) · [Import into Unity 6](docs/unity-quickstart.md)
 
@@ -8,7 +8,7 @@ Make 3D-looking pixel art from flat slices. Paint a cross-section, orbit the res
 
 1. Open the editor and choose **Samples → Lumen Cap**.
 2. Paint a pixel on the selected slice and orbit the **3D Stage** to see the change. On a phone, switch between **Paint slice** and **3D stage**.
-3. Use **Export → Slice strip PNG** for the game asset, or **Export → Interactive viewer** for a self-contained HTML file. Use **Save** to keep an editable `.stack.json` backup. The PNG does not contain your camera or editor settings.
+3. Use **Export → Slice strip PNG** for the current pose, **Export → Sprite stacking asset (.ss)** for all poses in one engine-ready file, or **Export → Interactive viewer** to share an offline preview. Use **Save** for an editable `.stack.json` backup. [Compare the outputs](#choose-an-output).
 
 [![Workflow demo: paint one layer, orbit the stack, then export a transparent PNG](docs/workflow-preview.gif)](https://devue4.github.io/stackform/)
 
@@ -47,9 +47,9 @@ The renderer follows the sprite-stacking rules used by the bundled skill:
 - **Live sprite-stack stage** — drag to orbit, drag vertically to pitch, scroll to zoom, spin toggle, outline toggle, camera-aligned floor and optional minimal grid.
 - **Voxel volumes** — add a cube, sphere, cylinder or cone with generated shading, placed on the ground or from the current slice; preserve existing pixels or overwrite.
 - **Sample objects** — Lumen Cap, Turbo Finch and Tidal Relic are procedurally built voxel stacks, ready to edit.
-- **Import** — drop or choose a horizontal PNG slice strip, auto-detect the slice count, optionally strip a flat near-white background, or open a `.stack.json` project.
-- **Export** — slice strip PNG, editable project JSON, and a self-contained interactive HTML viewer with orbit, spin, zoom and its own floor grid.
-- **Autosave** — the current project is saved locally after edits and restored on the next visit.
+- **Import** — drop or choose a horizontal PNG slice strip, auto-detect the slice count, optionally strip a flat near-white background, or open an `.ss` asset or `.stack.json` project.
+- **Save and export** — editable `.stack.json`, slice strip PNG, [self-contained `.ss` with JavaScript and Rust SDKs](docs/ss-format.md), and offline interactive HTML with orbit, spin and zoom.
+- **Autosave** — the current project is saved locally and restored on your next visit. If an old draft cannot be opened, autosave pauses so you can download it without overwriting it. Use **Save** to back up your new edits.
 - **Responsive** — a split desktop workspace collapses into a single-stage phone layout with a drawer inspector.
 - **Accessible foundations** — keyboard shortcuts, focus-visible states, labelled controls, reduced-motion support and an anti-aliasing-free pixel display.
 
@@ -91,7 +91,9 @@ Download [Signal Beacon (.stack.json)](examples/signal-beacon.stack.json), then 
 | Brush size | `[` / `]` |
 | Previous / next slice | `,` / `.` |
 | Mirror X / Mirror Y | `M` / `Shift+M` |
-| Nudge current slice | Arrow keys while the canvas is focused |
+| Nudge current slice | Arrow keys on the focused paint canvas; hold `Shift` to move 5 pixels |
+| Orbit / tilt the 3D stage | `Tab` to the stage, then use `←` / `→` to orbit and `↑` / `↓` to tilt |
+| Select animation frames | With a timeline frame focused, `←` / `→` selects a neighbour; `Home` / `End` selects the first / last frame |
 | Reset camera | `F` |
 | Save project file | `Ctrl+S` |
 | Shortcuts & guide | `?` |
@@ -167,7 +169,8 @@ A single, dependency-free HTML file with the stack embedded. It includes orbit c
 ## Tests
 
 ```bash
-node --test tests/project-replacement.test.cjs
+cargo test --offline --locked --manifest-path sdk/rust/Cargo.toml
+node --test tests/*.test.cjs
 python -m pip install -r tests/requirements-browser.txt
 python -m playwright install chromium --only-shell
 python tests/browser-roundtrip.py
