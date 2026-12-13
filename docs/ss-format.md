@@ -4,6 +4,11 @@ SSFT is a self-contained, renderer-independent sprite stack and voxel-volume
 asset. It is separate from Stackform's editable .stack.json v1 and PNG slice
 export. No external image, JSON, dimensions, FPS or scale are required.
 
+The `.ss` extension is not unique to Stackform. Identify an SSFT file by its
+`SSFT` magic bytes, then check the version. For example,
+[SpriteStack.dev's `.ss` v1](https://spritestack.dev/en/docs/spec/) is a
+ZIP-based static voxel format, not SSFT; the files are not interchangeable.
+
 All numeric fields are little-endian. Floats are IEEE-754 binary32. Offsets
 and sizes are in bytes. FourCC fields are literal ASCII.
 
