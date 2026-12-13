@@ -982,6 +982,36 @@ def check_cross_tab_draft(browser, url, label, options):
         print(f"PASS {label}: stale tabs preserve the newer draft and can export their own edits", flush=True)
 
 
+def check_ss_canvas_example(browser, url, label, options):
+    with browser.new_context(reduced_motion="reduce", **options) as context:
+        page = context.new_page()
+        fetches = []
+        page.on("request", lambda req: fetches.append(req.url) if req.resource_type == "fetch" else None)
+        page.goto(url + "examples/ss-canvas.html?fixture=1")
+        play = page.locator("#play")
+        expect(play).to_be_enabled()
+        expect(play).to_have_text("Play")
+        expect(page.locator("#status")).to_contain_text("2 poses • 4 FPS")
+
+        # These screen pixels are derived from the fixture's 2×2 footprint,
+        # 1.5 spacing, pivot and PPU at the example's fixed world zoom.
+        read_pixel = """([x, y]) => Array.from(document.querySelector('#stage')
+            .getContext('2d').getImageData(x, y, 1, 1).data)"""
+        assert page.evaluate(read_pixel, [120, 186]) == [0, 255, 0, 255], "Saved pose or projected scale changed"
+        assert page.evaluate(read_pixel, [119, 186]) == [0, 0, 0, 0], "Unexpected pixel outside the projected slice"
+        assert page.evaluate(read_pixel, [128, 160]) == [0, 0, 0, 0], "Hidden RGB was drawn"
+        assert page.evaluate(read_pixel, [144, 160]) == [0, 0, 255, 128], "Upper slice or soft alpha changed"
+
+        play.press("Enter")
+        color = f"(expected) => ({read_pixel})([128, 186]).join(',') === expected"
+        page.wait_for_function(color, arg="255,0,0,255")
+        page.wait_for_function(color, arg="0,255,0,255")
+        play.press("Enter")
+        expect(play).to_have_text("Play")
+        assert fetches == [url + "examples/ss-render-check.ss"], "The example fetched an asset sidecar"
+        print(f"PASS {label}: Canvas SDK example, saved pose, exact pixels, and playback", flush=True)
+
+
 def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=str(ROOT))) as server:
         worker = Thread(target=server.serve_forever, daemon=True)
@@ -998,6 +1028,8 @@ def main():
                     check_touch_cancel(browser, url, playwright.devices["Pixel 7"])
                     check_cross_tab_draft(browser, url, "desktop Chromium", {"viewport": {"width": 1440, "height": 900}})
                     check_cross_tab_draft(browser, url, "Pixel 7 emulation", playwright.devices["Pixel 7"])
+                    check_ss_canvas_example(browser, url, "desktop Chromium", {"viewport": {"width": 1440, "height": 900}})
+                    check_ss_canvas_example(browser, url, "Pixel 7 emulation", playwright.devices["Pixel 7"])
                 finally:
                     browser.close()
         finally:
